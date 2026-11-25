@@ -1,0 +1,14 @@
+# Places Roblox (binaires lourds : la place vit dans Team Create)
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Réglages perso de Claude Code
+.claude/settings.local.json
+
+# Système
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/

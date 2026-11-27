@@ -23,13 +23,15 @@
 - Ne pas supprimer un objet de la scène que je n'ai pas créé (ex. un Decal ajouté par l'équipe) sans demander.
 - Code en Luau `--!strict`, commentaires en français.
 
-## Animaux (système générique)
-- Un animal = un Model avec un tag (`Crevette`, `Requin`…) + des attributs. `src/Shared/AnimauxConfig.luau` décrit chaque type (tag, module de variantes, champs éditables).
-- `src/Server/Animaux.server.luau` applique les attributs en jeu.
-- Pour l'instant, les attributs s'éditent dans la fenêtre Propriétés de Studio (pas de plugin). Les attributs Roblox n'ont pas de type « liste » : les choix sont des strings libres, les valeurs valides sont dans les modules de variantes, et une valeur inconnue produit un warn en console (et retombe sur « Normale »). Pas de plugin d'édition : ne pas en proposer sauf demande.
-- Ajouter une variante : l'ajouter dans le module de variantes (`Noms` + `Liste`). Ajouter un animal : un module de variantes (`Noms`, `Defauts`, `appliquer`) + une entrée dans `AnimauxConfig`. Ne pas créer un script serveur par animal.
+## Historique
+- Le projet est reparti d'une scène vide le 27/11/2026. L'ancien prototype (crevette, requin, poisson voxel, système générique Animaux avec tag + attributs) est conservé dans Git : commit `9b7b673`, branche `sauvegarde/animaux`. S'en inspirer si on refait des créatures, sans le restaurer tel quel sauf demande.
+- Pas de plugin Studio d'édition : ne pas en proposer sauf demande.
+
+## Conception
+- Les attributs Roblox n'ont pas de type « liste » : un choix parmi des valeurs = string libre, avec les valeurs valides dans un module et un warn en console si la valeur est inconnue.
+- Les scripts ne tournent pas en mode Édition : pour un aperçu en Édition, appeler le module concerné via MCP.
 - Dans Shared, utiliser des `require(script.Parent.X)` relatifs entre modules.
-- Les scripts ne tournent pas en mode Édition : l'apparence choisie s'applique au lancement du jeu. Pour un aperçu en Édition, appeler `appliquer` du module via MCP.
+- Un système par type d'objet (ex. un seul script serveur générique piloté par une config), pas un script par objet.
 
 ## Assets et import
 - Un asset réutilisable (Asset Manager) doit être créé à partir du modèle **configuré** (tag + attributs), jamais depuis l'import brut du GLB, qui n'a ni tag ni attributs. Méthode : `SerializationService:SerializeInstancesAsync` → `.rbxm` dans `exports/` (vérifier un checksum) → upload Open Cloud `assetType: Model`.
@@ -45,6 +47,9 @@
 - L'`studio_id` change quand la place est rouverte : en cas d'erreur « not connected », rappeler `list_roblox_studios` une fois, puis prévenir si ça échoue encore.
 - `screen_capture` avec position de caméra peut laisser `Workspace.CurrentCamera` en `Scriptable` (le clic droit ne fait plus tourner la caméra). Après une capture, vérifier `CameraType` ; si `Scriptable`, détruire la caméra (Studio en recrée une `Fixed`) en gardant son CFrame.
 - Toute modification de la place via MCP passe par `ChangeHistoryService` (annulable avec Ctrl+Z).
+- Script Sync ne supprime pas dans Studio les scripts dont le fichier a été supprimé dans src/ : les supprimer aussi dans Studio, puis vérifier que les deux côtés correspondent.
+- Un modèle glissé depuis l'Asset Manager peut rester dans `Workspace.Camera` : vérifier aussi ce dossier quand on nettoie la scène.
+- `screen_capture` sans position de caméra ne la déplace pas : préférer cette forme quand c'est possible.
 
 ## Mise à jour de ce fichier
 - Quand une consigne utile pour le projet est donnée dans un prompt (règle, convention, préférence durable), ou qu'un bug ou piège est corrigé et pourrait se reproduire, ajouter une ligne courte dans la section adaptée de ce CLAUDE.md, dans la même tâche, et le mentionner dans le récap.

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Roblox_Studio__*",
+      "mcp__blender__*",
+      "Edit",
+      "Read"
+    ],
+    "deny": [
+      "Bash(git push *)"
+    ]
+  }
+}

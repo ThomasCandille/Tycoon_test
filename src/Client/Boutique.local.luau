@@ -14,6 +14,7 @@ local remoteBoost = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ache
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("Boutique")
 local panneau = gui:WaitForChild("Panneau") :: Frame
 local boutonOuvrir = gui:WaitForChild("BoutonBoutique") :: TextButton
+local libelle = boutonOuvrir:WaitForChild("Libelle") :: TextLabel
 local boutonFermer = panneau:WaitForChild("BoutonFermer") :: TextButton
 local ligneBoost = panneau:WaitForChild("Boost") :: Frame
 local texteBoost = ligneBoost:WaitForChild("Texte") :: TextLabel
@@ -52,15 +53,15 @@ local function maj()
 	if etat == "actif" then
 		texteBoost.Text = `Boost actif : {minutesSecondes(fin - maintenant)}`
 		boutonBoost.Text = "Actif"
-		boutonOuvrir.Text = `⚡×{BoostsConfig.Boutique.multiplicateur} {minutesSecondes(fin - maintenant)}`
+		libelle.Text = `×{BoostsConfig.Boutique.multiplicateur} {minutesSecondes(fin - maintenant)}`
 	elseif etat == "recharge" then
 		texteBoost.Text = `Recharge : {minutesSecondes(fin - maintenant)}`
 		boutonBoost.Text = Format.abreger(prix)
-		boutonOuvrir.Text = "🛒 Boutique"
+		libelle.Text = "Boutique"
 	else
 		texteBoost.Text = DESCRIPTION
 		boutonBoost.Text = Format.abreger(prix)
-		boutonOuvrir.Text = "🛒 Boutique"
+		libelle.Text = "Boutique"
 	end
 	boutonBoost.BackgroundColor3 = if etat == "disponible" and donnees.argent >= prix
 		then COULEUR_ACHAT

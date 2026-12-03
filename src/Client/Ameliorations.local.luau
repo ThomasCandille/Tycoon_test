@@ -18,6 +18,7 @@ local lignePlateforme = panneau:WaitForChild("Plateforme") :: Frame
 local lignePlaces = panneau:WaitForChild("Places") :: Frame
 local boutonOuvrir = gui:WaitForChild("BoutonAmeliorations") :: TextButton
 local boutonFermer = panneau:WaitForChild("BoutonFermer") :: TextButton
+local pastille = boutonOuvrir:WaitForChild("Pastille") :: GuiObject
 local boutonPlateforme = lignePlateforme:WaitForChild("Bouton") :: TextButton
 local boutonPlace = lignePlaces:WaitForChild("Bouton") :: TextButton
 
@@ -55,4 +56,7 @@ EtatClient.suivre(function(donnees)
 		donnees.argent
 	)
 	majLigne(lignePlaces, `Places : {donnees.places}`, Profil.prixPlace(donnees), donnees.argent)
+	local prixPlateforme, prixPlace = Profil.prixPlateforme(donnees), Profil.prixPlace(donnees)
+	pastille.Visible = (prixPlateforme ~= nil and donnees.argent >= prixPlateforme)
+		or (prixPlace ~= nil and donnees.argent >= prixPlace)
 end)

@@ -18,6 +18,7 @@ local remoteEnAttente = remotes:WaitForChild("ReclamerEnAttente") :: RemoteEvent
 local gui = joueur:WaitForChild("PlayerGui"):WaitForChild("Recompenses")
 local panneau = gui:WaitForChild("Panneau") :: Frame
 local boutonOuvrir = gui:WaitForChild("BoutonRecompenses") :: TextButton
+local pastille = boutonOuvrir:WaitForChild("Pastille") :: GuiObject
 local boutonFermer = panneau:WaitForChild("BoutonFermer") :: TextButton
 local liste = panneau:WaitForChild("Liste") :: ScrollingFrame
 local modeleLigne = liste:WaitForChild("ModeleLigne") :: Frame
@@ -161,7 +162,7 @@ local function maj()
 		aReclamer = true
 	end
 
-	boutonOuvrir.Text = if aReclamer then "🎁 Cadeaux !" else "🎁 Cadeaux"
+	pastille.Visible = aReclamer
 end
 
 EtatClient.Change:Connect(maj)

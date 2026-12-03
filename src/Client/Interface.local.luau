@@ -2,8 +2,10 @@
 -- Comportements communs de l'UI :
 -- - un seul panneau (« Panneau » d'un ScreenGui de la liste) ouvert à la fois ;
 -- - ouverture des panneaux en « pop » ;
--- - boutons qui s'enfoncent à l'appui et grossissent au survol.
+-- - boutons qui s'enfoncent à l'appui et grossissent au survol ;
+-- - pastilles (« Pastille ») qui pulsent, et reflet (« Reflet ») qui balaie les tuiles qui ont une pastille.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -85,5 +87,43 @@ end
 playerGui.DescendantAdded:Connect(function(objet)
 	if objet:IsA("GuiButton") then
 		animerBouton(objet)
+	end
+end)
+
+-- Pastilles qui pulsent, et reflet qui balaie les tuiles dont la pastille est visible.
+local pastilles: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function surveiller(objet: Instance)
+	if objet.Name == "Pastille" and objet:IsA("GuiObject") then
+		pastilles[objet] = true
+	end
+end
+for _, objet in playerGui:GetDescendants() do
+	surveiller(objet)
+end
+playerGui.DescendantAdded:Connect(surveiller)
+
+RunService.RenderStepped:Connect(function()
+	local battement = 1 + 0.18 * math.max(0, math.sin(os.clock() * 5))
+	for pastille in pastilles do
+		local taille = pastille:FindFirstChildOfClass("UIScale")
+		if taille and pastille.Visible then
+			taille.Scale = battement
+		end
+	end
+end)
+
+local BALAYAGE = TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+task.spawn(function()
+	while true do
+		task.wait(2.5)
+		for pastille in pastilles do
+			local tuile = pastille.Parent
+			local reflet = tuile and tuile:FindFirstChild("Reflet")
+			local degrade = reflet and reflet:FindFirstChildOfClass("UIGradient")
+			if pastille.Visible and degrade then
+				degrade.Offset = Vector2.new(-1, 0)
+				TweenService:Create(degrade, BALAYAGE, { Offset = Vector2.new(1, 0) }):Play()
+			end
+		end
 	end
 end)

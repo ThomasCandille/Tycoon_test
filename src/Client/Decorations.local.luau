@@ -19,6 +19,7 @@ local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("Decorati
 local panneau = gui:WaitForChild("Panneau") :: Frame
 local boutonOuvrir = gui:WaitForChild("BoutonDecorations") :: TextButton
 local boutonFermer = panneau:WaitForChild("BoutonFermer") :: TextButton
+local pastille = boutonOuvrir:WaitForChild("Pastille") :: GuiObject
 local resume = panneau:WaitForChild("Resume") :: TextLabel
 local liste = panneau:WaitForChild("Liste") :: ScrollingFrame
 local modeleLigne = liste:WaitForChild("ModeleLigne") :: Frame
@@ -108,6 +109,7 @@ EtatClient.suivre(function(donnees)
 		end
 	end
 
+	local achatPossible = false
 	-- Catalogue.
 	for _, config in DecorationsConfig.Liste do
 		ordre += 1
@@ -116,6 +118,7 @@ EtatClient.suivre(function(donnees)
 		if prix == nil then
 			ligne(ordre, config.nom, `{texteBonus(config.palier)} · plateforme {palier.plateforme}`, "Verrouillé")
 		else
+			achatPossible = achatPossible or donnees.argent >= prix
 			ligne(
 				ordre,
 				config.nom,
@@ -129,4 +132,5 @@ EtatClient.suivre(function(donnees)
 			)
 		end
 	end
+	pastille.Visible = achatPossible
 end)

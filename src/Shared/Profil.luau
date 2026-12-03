@@ -1,6 +1,7 @@
 --!strict
 -- Données sauvegardées d'un joueur et opérations pures dessus (testables hors Studio).
 local AquariumConfig = require(script.Parent.AquariumConfig)
+local BoostsConfig = require(script.Parent.BoostsConfig)
 local Bonus = require(script.Parent.Bonus)
 local Economie = require(script.Parent.Economie)
 local InvocationConfig = require(script.Parent.InvocationConfig)
@@ -223,6 +224,49 @@ function Profil.revendre(donnees: Donnees, id: string): number?
 	donnees.animaux[id] = nil
 	donnees.argent += prix
 	return prix
+end
+
+-- Production de base que l'aquarium peut atteindre : les meilleurs animaux possédés, autant que de places
+-- (sans bonus). Sert au prix du boost : retirer ses animaux avant d'acheter ne le rend pas moins cher.
+function Profil.productionPotentielle(donnees: Donnees): number
+	local productions = {}
+	for _, animal in donnees.animaux do
+		table.insert(productions, Economie.production(animal.espece, animal.niveau, animal.alteration))
+	end
+	table.sort(productions, function(a, b)
+		return a > b
+	end)
+	local total = 0
+	for i = 1, math.min(donnees.places, #productions) do
+		total += productions[i]
+	end
+	return total
+end
+
+-- Prix du boost de la boutique : quelques minutes de production de base actuelle (décorations comprises, sans boosts).
+function Profil.prixBoost(donnees: Donnees): number
+	local minutes = BoostsConfig.Boutique.prixMinutesProduction
+	return math.floor(Profil.productionPotentielle(donnees) * Bonus.permanent(donnees) * minutes * 60)
+end
+
+-- État du boost à `maintenant` : "actif", "recharge" ou "disponible", avec l'heure de fin de l'état en cours.
+function Profil.etatBoost(donnees: Donnees, maintenant: number): (string, number)
+	local finRecharge = donnees.boostFin + BoostsConfig.Boutique.recharge
+	if maintenant < donnees.boostFin then
+		return "actif", donnees.boostFin
+	elseif donnees.boostFin > 0 and maintenant < finRecharge then
+		return "recharge", finRecharge
+	end
+	return "disponible", maintenant
+end
+
+-- Achète le boost de la boutique s'il est disponible et payable ; renvoie true si l'achat a eu lieu.
+function Profil.acheterBoost(donnees: Donnees, maintenant: number): boolean
+	if Profil.etatBoost(donnees, maintenant) ~= "disponible" or not payer(donnees, Profil.prixBoost(donnees)) then
+		return false
+	end
+	donnees.boostFin = maintenant + BoostsConfig.Boutique.duree
+	return true
 end
 
 -- Donne le cadeau de bienvenue (un animal de la rareté prévue) une seule fois ; renvoie son id, ou nil s'il est déjà reçu.

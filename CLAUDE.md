@@ -125,6 +125,7 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 - Script Sync peut ne pas voir les nouveaux fichiers de `src/` : vérifier qu'ils sont arrivés dans Studio ; sinon, demander à l'utilisateur de relancer Script Sync.
 - Script Sync ne supprime pas dans Studio les scripts dont le fichier a été supprimé dans `src/` : les supprimer aussi dans Studio, puis vérifier que les deux côtés correspondent.
 - `execute_luau` en Play a son propre cache de `require` : il ne voit pas l'état des modules du jeu et ré-exécute leur code (ex. un 2e ProfileStore). Ne pas y `require` un module serveur qui a des effets ; vérifier plutôt côté client (les RemoteEvent gardent en file les envois tant que le client n'écoute pas).
+- En test, un ProximityPrompt hors du champ de la caméra reste caché et la touche E ne fait rien : après avoir téléporté le personnage, orienter `CurrentCamera` vers l'objet avant d'appuyer.
 - Sans « Enable Studio Access to API Services », ProfileStore passe en mode simulé en Studio : rien n'est sauvegardé d'une partie à l'autre.
 - Un modèle glissé depuis l'Asset Manager peut rester dans `Workspace.Camera` : vérifier aussi ce dossier quand on nettoie la scène.
 

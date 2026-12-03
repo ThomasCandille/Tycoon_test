@@ -1,5 +1,6 @@
 --!strict
--- Achats d'améliorations (plateforme, place, niveau d'un animal) et revente d'un animal, demandés par le client.
+-- Achats d'améliorations (plateforme, place, niveau d'un animal, boost de la boutique) et revente d'un animal,
+-- demandés par le client.
 -- Le serveur vérifie tout (prix, argent, existence de l'animal) via Profil.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -33,6 +34,9 @@ function Ameliorations.demarrer()
 	brancher("AcheterPlace", Profil.acheterPlace)
 	brancher("MonterNiveau", Profil.monterNiveau)
 	brancher("Revendre", Profil.revendre, Aquarium.charger)
+	brancher("AcheterBoost", function(donnees)
+		return Profil.acheterBoost(donnees, workspace:GetServerTimeNow())
+	end)
 end
 
 return Ameliorations

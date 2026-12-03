@@ -133,6 +133,71 @@ function Profil.vendre(donnees: Donnees, cours: number): number
 	return gain
 end
 
+-- Débite `prix` s'il y a assez d'argent ; renvoie false sinon (ou si le prix n'existe pas).
+local function payer(donnees: Donnees, prix: number?): boolean
+	if prix == nil or donnees.argent < prix then
+		return false
+	end
+	donnees.argent -= prix
+	return true
+end
+
+-- Prix de la plateforme suivante, ou nil au niveau maximum.
+function Profil.prixPlateforme(donnees: Donnees): number?
+	local suivante = InvocationConfig.Plateformes[donnees.plateforme + 1]
+	return suivante and suivante.prixAtteindre
+end
+
+-- Prix de la place suivante (monnaie du jeu), ou nil au maximum.
+function Profil.prixPlace(donnees: Donnees): number?
+	return AquariumConfig.PrixPlaces[donnees.places + 1]
+end
+
+-- Prix du niveau suivant de l'animal `id`, ou nil (niveau maximum ou animal inconnu).
+function Profil.prixNiveau(donnees: Donnees, id: string): number?
+	local animal = donnees.animaux[id]
+	return animal and Economie.prixNiveau(animal.espece, animal.niveau)
+end
+
+-- Achète la plateforme d'invocation suivante ; renvoie true si l'achat a eu lieu.
+function Profil.acheterPlateforme(donnees: Donnees): boolean
+	if not payer(donnees, Profil.prixPlateforme(donnees)) then
+		return false
+	end
+	donnees.plateforme += 1
+	return true
+end
+
+-- Achète la place suivante de l'aquarium ; renvoie true si l'achat a eu lieu.
+function Profil.acheterPlace(donnees: Donnees): boolean
+	if not payer(donnees, Profil.prixPlace(donnees)) then
+		return false
+	end
+	donnees.places += 1
+	return true
+end
+
+-- Monte l'animal `id` d'un niveau ; renvoie true si l'achat a eu lieu.
+function Profil.monterNiveau(donnees: Donnees, id: string): boolean
+	if not payer(donnees, Profil.prixNiveau(donnees, id)) then
+		return false
+	end
+	donnees.animaux[id].niveau += 1
+	return true
+end
+
+-- Revend l'animal `id` (même s'il est placé) ; renvoie le prix touché, ou nil si l'animal n'existe pas.
+function Profil.revendre(donnees: Donnees, id: string): number?
+	local animal = donnees.animaux[id]
+	if animal == nil then
+		return nil
+	end
+	local prix = Economie.prixRevente(animal.espece, animal.alteration)
+	donnees.animaux[id] = nil
+	donnees.argent += prix
+	return prix
+end
+
 -- Donne le cadeau de bienvenue (un animal de la rareté prévue) une seule fois ; renvoie son id, ou nil s'il est déjà reçu.
 function Profil.offrirCadeau(donnees: Donnees, rng: Random): string?
 	if donnees.cadeauRecu then

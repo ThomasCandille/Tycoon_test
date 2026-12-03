@@ -2,6 +2,7 @@
 -- Point d'entrée du serveur : démarre les systèmes et enchaîne l'arrivée et le départ des joueurs.
 local Players = game:GetService("Players")
 
+local Ameliorations = require(script.Parent.Ameliorations)
 local Aquarium = require(script.Parent.Aquarium)
 local Bourse = require(script.Parent.Bourse)
 local Donnees = require(script.Parent.Donnees)
@@ -13,6 +14,7 @@ Bourse.demarrer()
 Aquarium.demarrer()
 Invocation.demarrer()
 Vente.demarrer()
+Ameliorations.demarrer()
 
 Players.PlayerRemoving:Connect(function(player)
 	Aquarium.vider(player)

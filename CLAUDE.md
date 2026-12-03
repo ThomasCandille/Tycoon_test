@@ -74,10 +74,12 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
   - la revente moyenne d'un tirage reste toujours sous le prix d'une invocation.
 
 ## Qualité
-- **Selene** (lint, std roblox) et **StyLua** (format) sur `src/`. Lancer les deux avant chaque commit.
+- Outils fixés par **Rokit** dans `rokit.toml` (Selene, StyLua, Lune) ; `rokit install` sur un nouveau PC.
+- Avant chaque commit, lancer les trois (tout doit passer) : `stylua --check src tests`, `selene src tests`, `lune run tests/run`.
 - **Tests unitaires** pour la logique pure : tirages (raretés, altérations, Bourse), économie, calculs de production, de prix et de gains hors ligne. Garder cette logique dans des modules **sans dépendance à la scène** pour qu'elle soit testable hors de Studio.
-  - Outils proposés, à valider avant installation : **Lune** pour lancer les tests hors Studio, **Rokit** pour installer et fixer les versions des outils.
-- Les tirages aléatoires passent par un générateur injectable (`Random`), pour des tests reproductibles.
+  - Un fichier `tests/Shared/X.spec.luau` par module `src/Shared/X.luau`, qui renvoie `{ ["nom du test"] = function() ... end }` et vérifie avec `assert`. Charger le module avec `tests/lib/Loader.luau` (`Loader.load("X")`), qui simule `script.Parent`.
+  - `lune run tests/run` sort en 1 si un test échoue, en 2 si aucun test n'est trouvé.
+- Les tirages aléatoires passent par un générateur injectable (`Random`), pour des tests reproductibles. Lune n'a pas le global `Random` : les tests injectent leur propre générateur.
 - Après une modification de gameplay, la tester en Play via MCP quand Studio est disponible, et lire la sortie console (`get_console_output`) avant d'annoncer que c'est fini.
 
 ## UI
@@ -128,7 +130,7 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 
 ## Feuille de route
 1. ~~Compléter le GDD~~ : fait le 03/12/2026 (règles + annexe « Équilibrage »).
-2. **Outillage** : Selene, StyLua, tests unitaires (Lune et Rokit à valider).
+2. ~~Outillage~~ : fait le 03/12/2026 (Rokit, Selene, StyLua, tests Lune).
 3. **Boucle de base** : invocation → placement → production → collecte → vente (Bourse) → amélioration (plateforme, places, niveaux), avec sauvegarde.
 4. Décorations, boutique et boosts, altérations, monétisation, gains hors ligne, événements (banc de poissons, étoiles filantes), récompenses, tutoriel.
 5. Après le prototype : fusion des doublons, rebirth, obby, invocations Robux éventuelles.

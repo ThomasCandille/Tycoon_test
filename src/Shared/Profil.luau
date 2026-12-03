@@ -1,6 +1,7 @@
 --!strict
 -- Données sauvegardées d'un joueur et opérations pures dessus (testables hors Studio).
 local AquariumConfig = require(script.Parent.AquariumConfig)
+local Economie = require(script.Parent.Economie)
 local InvocationConfig = require(script.Parent.InvocationConfig)
 local Tirage = require(script.Parent.Tirage)
 
@@ -48,6 +49,72 @@ function Profil.ajouterAnimal(donnees: Donnees, espece: string, alteration: stri
 	donnees.prochainId += 1
 	donnees.animaux[id] = { espece = espece, alteration = alteration, niveau = 1 }
 	return id
+end
+
+-- Nombre d'animaux possédés (inventaire et aquarium).
+local function nombreAnimaux(donnees: Donnees): number
+	local n = 0
+	for _ in donnees.animaux do
+		n += 1
+	end
+	return n
+end
+
+-- Invocation payante sur la plateforme du joueur : débite le prix et ajoute l'animal tiré.
+-- Renvoie (id, résultat) ou (nil, raison) avec raison = "argent" ou "inventaire".
+function Profil.invoquer(donnees: Donnees, rng: Random): (string?, Tirage.Resultat | string)
+	local prix = InvocationConfig.Plateformes[donnees.plateforme].prixTirage
+	if donnees.argent < prix then
+		return nil, "argent"
+	end
+	if nombreAnimaux(donnees) >= AquariumConfig.TailleInventaire then
+		return nil, "inventaire"
+	end
+	donnees.argent -= prix
+	local resultat = Tirage.invocation(donnees.plateforme, rng)
+	return Profil.ajouterAnimal(donnees, resultat.espece, resultat.alteration), resultat
+end
+
+-- Place l'animal `id` sur la première place libre ; renvoie le numéro de place, ou nil si impossible.
+function Profil.placer(donnees: Donnees, id: string): number?
+	local animal = donnees.animaux[id]
+	if animal == nil or animal.place ~= nil then
+		return nil
+	end
+	local occupees = {}
+	for _, autre in donnees.animaux do
+		if autre.place then
+			occupees[autre.place] = true
+		end
+	end
+	for place = 1, donnees.places do
+		if not occupees[place] then
+			animal.place = place
+			return place
+		end
+	end
+	return nil
+end
+
+-- Remet l'animal `id` dans l'inventaire ; renvoie false s'il n'était pas placé.
+function Profil.retirer(donnees: Donnees, id: string): boolean
+	local animal = donnees.animaux[id]
+	if animal == nil or animal.place == nil then
+		return false
+	end
+	animal.place = nil
+	return true
+end
+
+-- Production totale (ressources/s) des animaux placés dans l'aquarium.
+function Profil.productionTotale(donnees: Donnees): number
+	local total = 0
+	for _, animal in donnees.animaux do
+		if animal.place then
+			total += Economie.production(animal.espece, animal.niveau, animal.alteration)
+		end
+	end
+	return total
 end
 
 -- Donne le cadeau de bienvenue (un animal de la rareté prévue) une seule fois ; renvoie son id, ou nil s'il est déjà reçu.

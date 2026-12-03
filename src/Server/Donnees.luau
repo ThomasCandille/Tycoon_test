@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Profil = require(ReplicatedStorage.Shared.Profil)
 local ProfileStore = require(script.Parent.ProfileStore)
+local creerRemote = require(script.Parent.Remotes)
 
 -- Studio écrit dans un store à part, pour ne jamais toucher aux sauvegardes des vrais joueurs.
 local NOM_STORE = if RunService:IsStudio() then "Joueurs_Studio" else "Joueurs"
@@ -14,12 +15,7 @@ local store = ProfileStore.New(NOM_STORE, Profil.nouveau())
 local profils: { [Player]: any } = {}
 local rng = Random.new()
 
-local remoteEtat = Instance.new("RemoteEvent")
-remoteEtat.Name = "Etat"
-local dossierRemotes = Instance.new("Folder")
-dossierRemotes.Name = "Remotes"
-remoteEtat.Parent = dossierRemotes
-dossierRemotes.Parent = ReplicatedStorage
+local remoteEtat = creerRemote("Etat")
 
 local Donnees = {}
 
@@ -38,8 +34,9 @@ function Donnees.publier(player: Player)
 	end
 end
 
--- Démarre la session de sauvegarde du joueur, applique le cadeau de bienvenue et publie son état.
-local function charger(player: Player)
+-- Démarre la session de sauvegarde du joueur, applique le cadeau de bienvenue, prévient les autres systèmes
+-- (`auChargement`) puis publie son état.
+local function charger(player: Player, auChargement: (Player) -> ())
 	local profil = store:StartSessionAsync(`player_{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
@@ -63,14 +60,18 @@ local function charger(player: Player)
 	profils[player] = profil
 
 	Profil.offrirCadeau(profil.Data, rng)
+	auChargement(player)
 	Donnees.publier(player)
 end
 
 -- Branche le chargement et la fermeture des sessions sur l'arrivée et le départ des joueurs.
-function Donnees.demarrer()
-	Players.PlayerAdded:Connect(charger)
+-- `auChargement(player)` est appelé une fois le profil du joueur prêt.
+function Donnees.demarrer(auChargement: (Player) -> ())
+	Players.PlayerAdded:Connect(function(player)
+		charger(player, auChargement)
+	end)
 	for _, player in Players:GetPlayers() do
-		task.spawn(charger, player)
+		task.spawn(charger, player, auChargement)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		local profil = profils[player]

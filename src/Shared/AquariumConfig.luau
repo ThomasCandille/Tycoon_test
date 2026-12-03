@@ -3,6 +3,7 @@
 
 return {
 	PlacesDepart = 2,
+	TailleInventaire = 100, -- animaux possédés au maximum (aquarium compris)
 	-- Prix de chaque place achetée en monnaie du jeu, indexé par numéro de place (3e à 10e).
 	PrixPlaces = {
 		[3] = 6_000,

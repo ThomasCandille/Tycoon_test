@@ -8,7 +8,11 @@ local DecorationsConfig = require(script.Parent.DecorationsConfig)
 local Bonus = {}
 
 -- Donnees du profil (type minimal, pour éviter un require circulaire avec Profil).
-type Donnees = { boostFin: number, decorations: { [string]: { type: string, case: number? } } }
+type Donnees = {
+	boostFin: number,
+	boostOffertFin: number,
+	decorations: { [string]: { type: string, case: number? } },
+}
 
 -- Bonus additif des décorations placées sur la grille (0.06 = +6 %) ; celles de l'inventaire ne comptent pas.
 function Bonus.decorations(donnees: Donnees): number
@@ -30,7 +34,9 @@ end
 
 -- Multiplicateur du boost de la boutique à l'instant `maintenant` (secondes UTC).
 function Bonus.boostBoutique(donnees: Donnees, maintenant: number): number
-	return if maintenant < donnees.boostFin then BoostsConfig.Boutique.multiplicateur else 1
+	-- Boost acheté ou offert : même catégorie, donc jamais cumulés.
+	local fin = math.max(donnees.boostFin, donnees.boostOffertFin)
+	return if maintenant < fin then BoostsConfig.Boutique.multiplicateur else 1
 end
 
 -- Multiplicateur total appliqué à la production en jeu.

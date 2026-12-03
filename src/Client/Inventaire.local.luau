@@ -1,6 +1,7 @@
 --!strict
 -- Panneau d'inventaire : liste des animaux (Placer / Retirer) et, pour l'animal sélectionné, monter de niveau,
--- revendre ou acheter une altération (panneau « Alterations », un bouton par altération vendue, nommé par son id).
+-- revendre ou altérer (panneau « Alterations », un bouton par altération nommé par son id : achat en boutique, ou
+-- objet gagné s'il en a ; les boutons sans achat possible ni objet sont cachés).
 -- UI dans StarterGui.Inventaire (trouvée par les noms).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,7 @@ local remoteRetirer = remotes:WaitForChild("Retirer") :: RemoteEvent
 local remoteNiveau = remotes:WaitForChild("MonterNiveau") :: RemoteEvent
 local remoteRevendre = remotes:WaitForChild("Revendre") :: RemoteEvent
 local remoteAlteration = remotes:WaitForChild("AppliquerAlteration") :: RemoteEvent
+local remoteObjet = remotes:WaitForChild("UtiliserObjetAlteration") :: RemoteEvent
 
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("Inventaire")
 local panneau = gui:WaitForChild("Panneau") :: Frame
@@ -47,17 +49,20 @@ local selection: string? = nil
 local confirmationVente = false -- la revente demande un 2e appui (elle est définitive)
 local confirmationAlteration: string? = nil -- remplacer une altération demande un 2e appui
 
--- Boutons des altérations vendues en boutique (trouvés par leur nom = id de l'altération).
+-- Boutons des altérations (trouvés par leur nom = id de l'altération).
 local boutonsAlteration: { [string]: TextButton } = {}
 for _, config in AlterationsConfig.Liste do
-	if config.rentabilite then
-		local bouton = cadreAlterations:FindFirstChild(config.id)
-		if bouton and bouton:IsA("TextButton") then
-			boutonsAlteration[config.id] = bouton
-		else
-			warn(`Inventaire.Panneau.Alterations : pas de bouton « {config.id} »`)
-		end
+	local bouton = cadreAlterations:FindFirstChild(config.id)
+	if bouton and bouton:IsA("TextButton") then
+		boutonsAlteration[config.id] = bouton
+	else
+		warn(`Inventaire.Panneau.Alterations : pas de bouton « {config.id} »`)
 	end
+end
+
+-- Nombre d'objets d'altération `alteration` gagnés par le joueur.
+local function objets(donnees: Profil.Donnees, alteration: string): number
+	return donnees.objetsAlteration[alteration] or 0
 end
 
 boutonInventaire.Activated:Connect(function()
@@ -83,20 +88,33 @@ local function majActions(donnees: Profil.Donnees)
 		return
 	end
 	actions.Visible = true
+	local visibles = 0
 	for alteration, bouton in boutonsAlteration do
 		local config = AlterationsConfig.ParId[alteration]
+		local nombre = objets(donnees, alteration)
 		local prixAlteration = Profil.prixAlteration(donnees, selection, alteration)
+		bouton.Visible = config.rentabilite ~= nil or nombre > 0
+		if bouton.Visible then
+			visibles += 1
+		end
 		if animal.alteration == alteration then
 			bouton.Text = `{alteration} ×{config.multiplicateur} · actuelle`
 		elseif confirmationAlteration == alteration then
 			bouton.Text = `Remplacer {animal.alteration} ?`
+		elseif nombre > 0 then
+			bouton.Text = `{alteration} ×{config.multiplicateur} · objet ×{nombre}`
 		else
 			bouton.Text = `{alteration} ×{config.multiplicateur} · {Format.abreger(prixAlteration or 0)}`
 		end
+		local possible = animal.alteration ~= alteration
+			and (nombre > 0 or (prixAlteration ~= nil and donnees.argent >= prixAlteration))
 		bouton.BackgroundColor3 = if confirmationAlteration == alteration
 			then COULEUR_CONFIRMER
-			elseif prixAlteration and donnees.argent >= prixAlteration then COULEUR_NIVEAU
+			elseif possible then COULEUR_NIVEAU
 			else COULEUR_INDISPONIBLE
+	end
+	for _, bouton in boutonsAlteration do
+		bouton.Size = UDim2.new(1 / math.max(visibles, 1), -5, 1, 0)
 	end
 	detail.Text = nomAnimal(animal)
 	local prix = Profil.prixNiveau(donnees, selection)
@@ -204,11 +222,11 @@ for alteration, bouton in boutonsAlteration do
 	bouton.Activated:Connect(function()
 		local donnees = EtatClient.donnees
 		local animal = if selection and donnees then donnees.animaux[selection] else nil
-		if
-			animal == nil
-			or donnees == nil
-			or Profil.prixAlteration(donnees, selection :: string, alteration) == nil
-		then
+		if animal == nil or donnees == nil or animal.alteration == alteration then
+			return
+		end
+		local avecObjet = objets(donnees, alteration) > 0
+		if not avecObjet and Profil.prixAlteration(donnees, selection :: string, alteration) == nil then
 			return
 		end
 		-- Remplacer une altération existante demande un 2e appui (GDD).
@@ -225,7 +243,12 @@ for alteration, bouton in boutonsAlteration do
 			return
 		end
 		confirmationAlteration = nil
-		remoteAlteration:FireServer(selection, alteration)
+		-- un objet gagné est utilisé en priorité, sinon on achète
+		if avecObjet then
+			remoteObjet:FireServer(selection, alteration)
+		else
+			remoteAlteration:FireServer(selection, alteration)
+		end
 	end)
 end
 

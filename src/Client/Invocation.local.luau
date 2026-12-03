@@ -48,10 +48,30 @@ remoteResultat.OnClientEvent:Connect(function(resultat)
 	montrer(`{config.nom} ({config.rarete}){alteration}`, 3)
 end)
 
+-- Texte d'une récompense reçue (voir Shared/Recompenses, type Gain).
+local function texteGain(gain): string
+	if gain.type == "production" then
+		return `+{Format.abreger(gain.valeur)} au collecteur`
+	elseif gain.type == "boost" then
+		return `boost ×2 pendant {gain.valeur} min`
+	elseif gain.type == "animal" then
+		local config = AnimauxConfig.ParId[gain.id]
+		local suite = if gain.misDeCote then " (mis de côté : inventaire plein)" else ""
+		return `{config.nom} ({config.rarete}){suite}`
+	elseif gain.type == "alteration" then
+		return `objet d'altération {gain.id}`
+	elseif gain.type == "decoration" then
+		return `décoration {gain.id}`
+	end
+	return "?"
+end
+
 -- Notifications du serveur (ex. gains hors ligne à la connexion).
 local remoteNotification = remotes:WaitForChild("Notification") :: RemoteEvent
 remoteNotification.OnClientEvent:Connect(function(notification)
-	if notification.type == "poisson" then
+	if notification.type == "recompense" then
+		montrer(`Récompense : {texteGain(notification.gain)}`, 3)
+	elseif notification.type == "poisson" then
 		montrer(`Poisson attrapé : +{Format.abreger(notification.gain)} au collecteur`, 1.5)
 	elseif notification.type == "horsLigne" then
 		local minutes = math.floor(notification.secondes / 60)

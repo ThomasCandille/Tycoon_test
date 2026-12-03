@@ -38,10 +38,18 @@ export type Donnees = {
 	prochainId: number,
 	cadeauRecu: boolean,
 	derniereProduction: number, -- heure UTC (secondes) du dernier versement de production ; 0 = jamais
-	boostFin: number, -- heure UTC de fin du boost de la boutique ; 0 = jamais acheté
+	boostFin: number, -- heure UTC de fin du boost de la boutique acheté ; 0 = jamais acheté
+	boostOffertFin: number, -- heure UTC de fin d'un boost offert (récompense) ; ne déclenche pas de recharge
 	decorations: { [string]: DecorationPossedee },
 	prochainIdDecoration: number,
 	chargesEtoiles: number, -- étoiles filantes ramassées : chacune améliore la chance de Cosmic d'une invocation
+	objetsAlteration: { [string]: number }, -- objets d'altération gagnés, par id d'altération
+	animauxEnAttente: { { espece: string, alteration: string? } }, -- gagnés avec l'inventaire plein
+	quotidienIndex: number, -- nombre de récompenses quotidiennes déjà réclamées
+	quotidienJour: number, -- jour UTC (n° depuis 1970) de la dernière réclamation ; 0 = jamais
+	tempsJeuJour: number, -- jour UTC du compteur de temps de jeu
+	tempsJeuSecondes: number, -- temps de jeu cumulé ce jour-là
+	tempsJeuReclames: { [string]: boolean }, -- paliers réclamés ce jour-là (clé : minutes en texte)
 }
 
 -- Données d'un nouveau joueur (aussi le gabarit de ProfileStore pour compléter les champs manquants).
@@ -58,9 +66,17 @@ function Profil.nouveau(): Donnees
 		cadeauRecu = false,
 		derniereProduction = 0,
 		boostFin = 0,
+		boostOffertFin = 0,
 		decorations = {},
 		prochainIdDecoration = 1,
 		chargesEtoiles = 0,
+		objetsAlteration = {},
+		animauxEnAttente = {},
+		quotidienIndex = 0,
+		quotidienJour = 0,
+		tempsJeuJour = 0,
+		tempsJeuSecondes = 0,
+		tempsJeuReclames = {},
 	}
 end
 
@@ -73,7 +89,7 @@ function Profil.ajouterAnimal(donnees: Donnees, espece: string, alteration: stri
 end
 
 -- Nombre d'animaux possédés (inventaire et aquarium).
-local function nombreAnimaux(donnees: Donnees): number
+function Profil.nombreAnimaux(donnees: Donnees): number
 	local n = 0
 	for _ in donnees.animaux do
 		n += 1
@@ -88,7 +104,7 @@ function Profil.invoquer(donnees: Donnees, rng: Random): (string?, Tirage.Result
 	if donnees.argent < prix then
 		return nil, "argent"
 	end
-	if nombreAnimaux(donnees) >= AquariumConfig.TailleInventaire then
+	if Profil.nombreAnimaux(donnees) >= AquariumConfig.TailleInventaire then
 		return nil, "inventaire"
 	end
 	donnees.argent -= prix
@@ -289,8 +305,9 @@ end
 -- État du boost à `maintenant` : "actif", "recharge" ou "disponible", avec l'heure de fin de l'état en cours.
 function Profil.etatBoost(donnees: Donnees, maintenant: number): (string, number)
 	local finRecharge = donnees.boostFin + BoostsConfig.Boutique.recharge
-	if maintenant < donnees.boostFin then
-		return "actif", donnees.boostFin
+	local finActif = math.max(donnees.boostFin, donnees.boostOffertFin)
+	if maintenant < finActif then
+		return "actif", finActif
 	elseif donnees.boostFin > 0 and maintenant < finRecharge then
 		return "recharge", finRecharge
 	end
@@ -324,6 +341,19 @@ function Profil.appliquerAlteration(donnees: Donnees, id: string, alteration: st
 		return false
 	end
 	donnees.animaux[id].alteration = alteration
+	return true
+end
+
+-- Applique gratuitement un objet d'altération gagné (n'importe quelle rareté) sur l'animal `id` ; renvoie true si
+-- appliqué (refusé sans objet, pour un animal inconnu ou qui porte déjà cette altération).
+function Profil.utiliserObjetAlteration(donnees: Donnees, id: string, alteration: string): boolean
+	local animal = donnees.animaux[id]
+	local nombre = donnees.objetsAlteration[alteration] or 0
+	if animal == nil or nombre <= 0 or animal.alteration == alteration then
+		return false
+	end
+	donnees.objetsAlteration[alteration] = if nombre > 1 then nombre - 1 else nil
+	animal.alteration = alteration
 	return true
 end
 

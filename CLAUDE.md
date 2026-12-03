@@ -57,7 +57,7 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 - Un commentaire en français au-dessus de chaque fonction principale (ce qu'elle fait, ses paramètres importants). Pas de commentaire sur chaque ligne évidente.
 - Un système par type d'objet (ex. un seul script serveur générique piloté par une config), pas un script par objet.
 - **Toutes les valeurs d'équilibrage** (productions, probabilités, prix, durées, bonus) sont dans des **modules de config dans `src/Shared`**, jamais en dur dans la logique. Elles reprennent l'annexe « Équilibrage » du GDD.
-- Dans `Shared`, utiliser des `require(script.Parent.X)` relatifs entre modules.
+- Dans `Shared`, utiliser des require par chaîne relatifs entre modules (`require("./X")`), lisibles par Roblox et par Lune. Pas de `require(script.Parent.X)`, que Lune ne sait pas lire.
 - **Grands nombres** : les montants montent aux milliards, trillions et au-delà.
   - Ne jamais compter sur l'exactitude à l'unité au-delà de 9 × 10^15 (limite des entiers exacts d'un double).
   - Utiliser des `NumberValue` (pas d'`IntValue`, limité à 9,2 × 10^18) ou des données propres pour les montants.
@@ -76,7 +76,9 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 ## Qualité
 - **Selene** (lint, std roblox) et **StyLua** (format) sur `src/`. Lancer les deux avant chaque commit.
 - **Tests unitaires** pour la logique pure : tirages (raretés, altérations, Bourse), économie, calculs de production, de prix et de gains hors ligne. Garder cette logique dans des modules **sans dépendance à la scène** pour qu'elle soit testable hors de Studio.
-  - Outils proposés, à valider avant installation : **Lune** pour lancer les tests hors Studio, **Rokit** pour installer et fixer les versions des outils.
+  - Outils fixés dans `rokit.toml` (Rokit) ; sur une nouvelle machine : `rokit install`.
+  - Tests dans `tests/` (hors de `src/`, pour que Script Sync ne les envoie pas dans Studio) : un `*.spec.luau` par module testé, qui renvoie une table `{ [nom du test] = fonction }`. Lanceur : `tests/run.luau` (Lune).
+  - Avant chaque commit : `stylua --check src tests`, `selene src tests`, `lune run tests/run`.
 - Les tirages aléatoires passent par un générateur injectable (`Random`), pour des tests reproductibles.
 - Après une modification de gameplay, la tester en Play via MCP quand Studio est disponible, et lire la sortie console (`get_console_output`) avant d'annoncer que c'est fini.
 
@@ -128,7 +130,7 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 
 ## Feuille de route
 1. ~~Compléter le GDD~~ : fait le 03/12/2026 (règles + annexe « Équilibrage »).
-2. **Outillage** : Selene, StyLua, tests unitaires (Lune et Rokit à valider).
+2. ~~Outillage~~ : fait le 03/12/2026 (Rokit, Selene, StyLua, tests Lune).
 3. **Boucle de base** : invocation → placement → production → collecte → vente (Bourse) → amélioration (plateforme, places, niveaux), avec sauvegarde.
 4. Décorations, boutique et boosts, altérations, monétisation, gains hors ligne, événements (banc de poissons, étoiles filantes), récompenses, tutoriel.
 5. Après le prototype : fusion des doublons, rebirth, obby, invocations Robux éventuelles.

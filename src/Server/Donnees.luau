@@ -14,7 +14,6 @@ local NOM_STORE = if RunService:IsStudio() then "Joueurs_Studio" else "Joueurs"
 
 local store = ProfileStore.New(NOM_STORE, Profil.nouveau())
 local profils: { [Player]: any } = {}
-local rng = Random.new()
 
 local remoteEtat = creerRemote("Etat")
 local remoteNotification = creerRemote("Notification")
@@ -60,6 +59,7 @@ local function charger(player: Player, auChargement: (Player) -> ())
 
 	profil:AddUserId(player.UserId)
 	profil:Reconcile()
+	Profil.migrer(profil.Data)
 	-- Avant que la boucle de production voie ce profil : sinon elle verserait toute l'absence, sans plafond.
 	local gain, secondes =
 		Profil.gainsHorsLigne(profil.Data, workspace:GetServerTimeNow(), BoostsConfig.PlafondHorsLigne)
@@ -69,7 +69,6 @@ local function charger(player: Player, auChargement: (Player) -> ())
 	end)
 	profils[player] = profil
 
-	Profil.offrirCadeau(profil.Data, rng)
 	auChargement(player)
 	Donnees.publier(player)
 	if gain > 0 then

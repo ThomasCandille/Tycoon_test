@@ -29,17 +29,20 @@ local function invoquer(player: Player)
 		return
 	end
 	prochainTirage[player] = os.clock() + InvocationConfig.DureeInvocation
+	Invocation.charger(player) -- prix affiché (après le cadeau gratuit)
 	Donnees.publier(player)
 	remoteResultat:FireClient(player, resultat)
 end
 
--- Affiche le prix du tirage sur la plateforme du joueur.
+-- Affiche le prix du tirage sur la plateforme du joueur (« Gratuit » pour le cadeau de bienvenue).
 function Invocation.charger(player: Player)
 	local parcelle = Parcelles.de(player)
 	local donnees = Donnees.de(player)
 	local prompt = parcelle and Prompts.de(parcelle, "PlateformeInvocation", "Invoquer")
 	if prompt and donnees then
-		prompt.ObjectText = Format.abreger(InvocationConfig.Plateformes[donnees.plateforme].prixTirage)
+		prompt.ObjectText = if donnees.cadeauRecu
+			then Format.abreger(InvocationConfig.Plateformes[donnees.plateforme].prixTirage)
+			else "Gratuit"
 	end
 end
 

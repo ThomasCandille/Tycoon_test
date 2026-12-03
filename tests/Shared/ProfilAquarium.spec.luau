@@ -9,6 +9,7 @@ local Profil = Loader.load("Profil")
 return {
 	["invoquer débite le prix de la plateforme et ajoute l'animal"] = function()
 		local donnees = Profil.nouveau()
+		donnees.cadeauRecu = true
 		donnees.argent = 5000
 		local id, resultat = Profil.invoquer(donnees, Rng.graine(5))
 		assert(id, `refusé : {resultat}`)
@@ -18,6 +19,7 @@ return {
 
 	["invoquer sans assez d'argent est refusé sans rien débiter"] = function()
 		local donnees = Profil.nouveau()
+		donnees.cadeauRecu = true
 		donnees.argent = 2999
 		local id, raison = Profil.invoquer(donnees, Rng.graine(5))
 		egal(id, nil)
@@ -27,6 +29,7 @@ return {
 
 	["invoquer avec l'inventaire plein est refusé"] = function()
 		local donnees = Profil.nouveau()
+		donnees.cadeauRecu = true
 		donnees.argent = 1e9
 		for _ = 1, 100 do
 			Profil.ajouterAnimal(donnees, "Commun1")

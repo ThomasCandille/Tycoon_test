@@ -10,10 +10,11 @@ local Economie = require(script.Parent.Economie)
 local EvenementsConfig = require(script.Parent.EvenementsConfig)
 local InvocationConfig = require(script.Parent.InvocationConfig)
 local Tirage = require(script.Parent.Tirage)
+local TutorielConfig = require(script.Parent.TutorielConfig)
 
 local Profil = {}
 
-Profil.VERSION = 1
+Profil.VERSION = 2
 
 export type AnimalPossede = {
 	espece: string,
@@ -50,6 +51,7 @@ export type Donnees = {
 	tempsJeuJour: number, -- jour UTC du compteur de temps de jeu
 	tempsJeuSecondes: number, -- temps de jeu cumulé ce jour-là
 	tempsJeuReclames: { [string]: boolean }, -- paliers réclamés ce jour-là (clé : minutes en texte)
+	tutoriel: number, -- étape en cours du tutoriel (TutorielConfig) ; au-delà de la dernière = terminé
 }
 
 -- Données d'un nouveau joueur (aussi le gabarit de ProfileStore pour compléter les champs manquants).
@@ -77,7 +79,27 @@ function Profil.nouveau(): Donnees
 		tempsJeuJour = 0,
 		tempsJeuSecondes = 0,
 		tempsJeuReclames = {},
+		tutoriel = 1,
 	}
+end
+
+-- Met à jour des données sauvegardées par une version précédente (après Reconcile, qui ajoute les champs manquants).
+function Profil.migrer(donnees: Donnees)
+	if donnees.version < 2 then
+		-- v2 : tutoriel. Les joueurs déjà là le passent.
+		donnees.tutoriel = #TutorielConfig + 1
+	end
+	donnees.version = Profil.VERSION
+end
+
+-- Termine l'étape en cours du tutoriel si `action` est celle qu'elle attend ; renvoie true si le tutoriel avance.
+function Profil.avancerTutoriel(donnees: Donnees, action: string): boolean
+	local etape = TutorielConfig[donnees.tutoriel]
+	if etape == nil or etape.action ~= action then
+		return false
+	end
+	donnees.tutoriel += 1
+	return true
 end
 
 -- Ajoute un animal niveau 1 à l'inventaire et renvoie son id.
@@ -97,9 +119,14 @@ function Profil.nombreAnimaux(donnees: Donnees): number
 	return n
 end
 
--- Invocation payante sur la plateforme du joueur : débite le prix et ajoute l'animal tiré.
--- Renvoie (id, résultat) ou (nil, raison) avec raison = "argent" ou "inventaire".
+-- Invocation sur la plateforme du joueur : la toute première est gratuite (cadeau de bienvenue), les suivantes
+-- débitent le prix. Renvoie (id, résultat) ou (nil, raison) avec raison = "argent" ou "inventaire".
 function Profil.invoquer(donnees: Donnees, rng: Random): (string?, Tirage.Resultat | string)
+	local cadeau = Profil.offrirCadeau(donnees, rng)
+	if cadeau then
+		Profil.avancerTutoriel(donnees, "cadeau")
+		return cadeau, { espece = donnees.animaux[cadeau].espece }
+	end
 	local prix = InvocationConfig.Plateformes[donnees.plateforme].prixTirage
 	if donnees.argent < prix then
 		return nil, "argent"
@@ -114,6 +141,7 @@ function Profil.invoquer(donnees: Donnees, rng: Random): (string?, Tirage.Result
 		chanceCosmic = EvenementsConfig.Etoiles.chanceCosmic
 	end
 	local resultat = Tirage.invocation(donnees.plateforme, rng, chanceCosmic)
+	Profil.avancerTutoriel(donnees, "invoquer")
 	return Profil.ajouterAnimal(donnees, resultat.espece, resultat.alteration), resultat
 end
 
@@ -132,6 +160,7 @@ function Profil.placer(donnees: Donnees, id: string): number?
 	for place = 1, donnees.places do
 		if not occupees[place] then
 			animal.place = place
+			Profil.avancerTutoriel(donnees, "placer")
 			return place
 		end
 	end
@@ -203,6 +232,9 @@ function Profil.collecter(donnees: Donnees): number
 	local quantite = donnees.collecteur
 	donnees.sac += quantite
 	donnees.collecteur = 0
+	if quantite > 0 then
+		Profil.avancerTutoriel(donnees, "collecter")
+	end
 	return quantite
 end
 
@@ -211,6 +243,9 @@ function Profil.vendre(donnees: Donnees, cours: number): number
 	local gain = Economie.vente(donnees.sac, cours)
 	donnees.argent += gain
 	donnees.sac = 0
+	if gain > 0 then
+		Profil.avancerTutoriel(donnees, "vendre")
+	end
 	return gain
 end
 
@@ -255,6 +290,7 @@ function Profil.acheterPlace(donnees: Donnees): boolean
 		return false
 	end
 	donnees.places += 1
+	Profil.avancerTutoriel(donnees, "place")
 	return true
 end
 

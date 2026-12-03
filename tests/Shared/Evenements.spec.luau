@@ -54,6 +54,7 @@ return {
 		end
 		egal(Profil.ramasserEtoile(donnees), false)
 		donnees.argent = 3000
+		donnees.cadeauRecu = true
 		Profil.invoquer(donnees, Rng.graine(1))
 		egal(donnees.chargesEtoiles, 19)
 	end,

@@ -48,7 +48,11 @@ function Tirage.animal(rarete: string, rng: Random): string
 end
 
 -- Tire l'altération éventuelle d'un animal invoqué (nil le plus souvent).
-function Tirage.alteration(rng: Random): string?
+-- `chanceCosmic` : chance supplémentaire de sortir Cosmic (charge d'étoile filante), tirée en premier.
+function Tirage.alteration(rng: Random, chanceCosmic: number?): string?
+	if chanceCosmic and rng:NextNumber() < chanceCosmic then
+		return "Cosmic"
+	end
 	if rng:NextNumber() >= AlterationsConfig.TauxInvocation then
 		return nil
 	end
@@ -57,10 +61,10 @@ function Tirage.alteration(rng: Random): string?
 	end, rng).id
 end
 
--- Une invocation complète sur la plateforme `niveauPlateforme`.
-function Tirage.invocation(niveauPlateforme: number, rng: Random): Resultat
+-- Une invocation complète sur la plateforme `niveauPlateforme` (`chanceCosmic` : voir Tirage.alteration).
+function Tirage.invocation(niveauPlateforme: number, rng: Random, chanceCosmic: number?): Resultat
 	local rarete = Tirage.rarete(niveauPlateforme, rng)
-	return { espece = Tirage.animal(rarete, rng), alteration = Tirage.alteration(rng) }
+	return { espece = Tirage.animal(rarete, rng), alteration = Tirage.alteration(rng, chanceCosmic) }
 end
 
 -- Tire un nouveau cours de la Bourse : une tranche selon son poids, puis une valeur uniforme dedans.

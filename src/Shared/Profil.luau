@@ -7,6 +7,7 @@ local BoostsConfig = require(script.Parent.BoostsConfig)
 local Bonus = require(script.Parent.Bonus)
 local DecorationsConfig = require(script.Parent.DecorationsConfig)
 local Economie = require(script.Parent.Economie)
+local EvenementsConfig = require(script.Parent.EvenementsConfig)
 local InvocationConfig = require(script.Parent.InvocationConfig)
 local Tirage = require(script.Parent.Tirage)
 
@@ -40,6 +41,7 @@ export type Donnees = {
 	boostFin: number, -- heure UTC de fin du boost de la boutique ; 0 = jamais acheté
 	decorations: { [string]: DecorationPossedee },
 	prochainIdDecoration: number,
+	chargesEtoiles: number, -- étoiles filantes ramassées : chacune améliore la chance de Cosmic d'une invocation
 }
 
 -- Données d'un nouveau joueur (aussi le gabarit de ProfileStore pour compléter les champs manquants).
@@ -58,6 +60,7 @@ function Profil.nouveau(): Donnees
 		boostFin = 0,
 		decorations = {},
 		prochainIdDecoration = 1,
+		chargesEtoiles = 0,
 	}
 end
 
@@ -89,7 +92,12 @@ function Profil.invoquer(donnees: Donnees, rng: Random): (string?, Tirage.Result
 		return nil, "inventaire"
 	end
 	donnees.argent -= prix
-	local resultat = Tirage.invocation(donnees.plateforme, rng)
+	local chanceCosmic = nil
+	if donnees.chargesEtoiles > 0 then
+		donnees.chargesEtoiles -= 1
+		chanceCosmic = EvenementsConfig.Etoiles.chanceCosmic
+	end
+	local resultat = Tirage.invocation(donnees.plateforme, rng, chanceCosmic)
 	return Profil.ajouterAnimal(donnees, resultat.espece, resultat.alteration), resultat
 end
 
@@ -155,6 +163,23 @@ function Profil.gainsHorsLigne(donnees: Donnees, maintenant: number, plafond: nu
 	local gain = Profil.productionTotale(donnees) * Bonus.permanent(donnees) * ecoule
 	donnees.collecteur += gain
 	return gain, ecoule
+end
+
+-- Poisson du banc attrapé : verse quelques secondes de production (décorations comprises, sans boosts) dans le
+-- collecteur ; renvoie le gain.
+function Profil.attraperPoisson(donnees: Donnees): number
+	local gain = Profil.productionTotale(donnees) * Bonus.permanent(donnees) * EvenementsConfig.Banc.secondesProduction
+	donnees.collecteur += gain
+	return gain
+end
+
+-- Étoile filante ramassée : +1 charge, dans la limite du maximum ; renvoie false si le maximum est déjà atteint.
+function Profil.ramasserEtoile(donnees: Donnees): boolean
+	if donnees.chargesEtoiles >= EvenementsConfig.Etoiles.chargesMax then
+		return false
+	end
+	donnees.chargesEtoiles += 1
+	return true
 end
 
 -- Vide le collecteur dans le sac ; renvoie la quantité collectée.

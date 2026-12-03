@@ -51,7 +51,9 @@ end)
 -- Notifications du serveur (ex. gains hors ligne à la connexion).
 local remoteNotification = remotes:WaitForChild("Notification") :: RemoteEvent
 remoteNotification.OnClientEvent:Connect(function(notification)
-	if notification.type == "horsLigne" then
+	if notification.type == "poisson" then
+		montrer(`Poisson attrapé : +{Format.abreger(notification.gain)} au collecteur`, 1.5)
+	elseif notification.type == "horsLigne" then
 		local minutes = math.floor(notification.secondes / 60)
 		local duree = if minutes >= 60
 			then `{minutes // 60} h {minutes % 60} min`

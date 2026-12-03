@@ -36,6 +36,11 @@ function Donnees.publier(player: Player)
 	end
 end
 
+-- Envoie une notification au client du joueur (affichée dans le bandeau de messages).
+function Donnees.notifier(player: Player, notification: { [string]: any })
+	remoteNotification:FireClient(player, notification)
+end
+
 -- Démarre la session de sauvegarde du joueur, verse ses gains hors ligne, applique le cadeau de bienvenue,
 -- prévient les autres systèmes (`auChargement`) puis publie son état.
 local function charger(player: Player, auChargement: (Player) -> ())

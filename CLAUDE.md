@@ -121,6 +121,7 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 - L'`studio_id` change quand la place est rouverte : en cas d'erreur « not connected », rappeler `list_roblox_studios` une fois, puis prévenir si ça échoue encore.
 - `screen_capture` avec position de caméra peut laisser `Workspace.CurrentCamera` en `Scriptable` (le clic droit ne fait plus tourner la caméra). Après une capture, vérifier `CameraType` ; si `Scriptable`, détruire la caméra (Studio en recrée une `Fixed`) en gardant son CFrame. Préférer `screen_capture` sans position de caméra quand c'est possible.
 - Toute modification de la place via MCP passe par `ChangeHistoryService` (annulable avec Ctrl+Z).
+- Script Sync peut ne pas voir les nouveaux fichiers de `src/` : vérifier qu'ils sont arrivés dans Studio ; sinon, demander à l'utilisateur de relancer Script Sync.
 - Script Sync ne supprime pas dans Studio les scripts dont le fichier a été supprimé dans `src/` : les supprimer aussi dans Studio, puis vérifier que les deux côtés correspondent.
 - Un modèle glissé depuis l'Asset Manager peut rester dans `Workspace.Camera` : vérifier aussi ce dossier quand on nettoie la scène.
 

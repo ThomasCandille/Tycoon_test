@@ -2,7 +2,7 @@
 -- Raretés et animaux (GDD, annexe « Équilibrage » > Animaux).
 -- Dans une rareté : poids de tirage (en %) et production. L'animal le plus rare produit un peu plus,
 -- et la moyenne pondérée reste égale à la production de base de la rareté.
--- Noms provisoires, en attendant les vrais animaux.
+-- Noms validés le 03/12/2026 (les ids restent ceux des sauvegardes).
 
 local AnimauxConfig = {}
 
@@ -27,21 +27,21 @@ export type Animal = {
 }
 
 AnimauxConfig.Liste = {
-	{ id = "Commun1", nom = "Commun 1", rarete = "Commun", poids = 30, production = 185 },
-	{ id = "Commun2", nom = "Commun 2", rarete = "Commun", poids = 25, production = 195 },
-	{ id = "Commun3", nom = "Commun 3", rarete = "Commun", poids = 20, production = 205 },
-	{ id = "Commun4", nom = "Commun 4", rarete = "Commun", poids = 15, production = 215 },
-	{ id = "Commun5", nom = "Commun 5", rarete = "Commun", poids = 10, production = 225 },
-	{ id = "Rare1", nom = "Rare 1", rarete = "Rare", poids = 35, production = 540 },
-	{ id = "Rare2", nom = "Rare 2", rarete = "Rare", poids = 30, production = 600 },
-	{ id = "Rare3", nom = "Rare 3", rarete = "Rare", poids = 20, production = 645 },
-	{ id = "Rare4", nom = "Rare 4", rarete = "Rare", poids = 15, production = 680 },
-	{ id = "Epique1", nom = "Épique 1", rarete = "Epique", poids = 45, production = 1650 },
-	{ id = "Epique2", nom = "Épique 2", rarete = "Epique", poids = 35, production = 1850 },
-	{ id = "Epique3", nom = "Épique 3", rarete = "Epique", poids = 20, production = 2050 },
-	{ id = "Legendaire1", nom = "Légendaire 1", rarete = "Legendaire", poids = 60, production = 5000 },
-	{ id = "Legendaire2", nom = "Légendaire 2", rarete = "Legendaire", poids = 40, production = 6000 },
-	{ id = "Mythique1", nom = "Mythique 1", rarete = "Mythique", poids = 100, production = 16200 },
+	{ id = "Commun1", nom = "Crevette", rarete = "Commun", poids = 30, production = 185 },
+	{ id = "Commun2", nom = "Sardine", rarete = "Commun", poids = 25, production = 195 },
+	{ id = "Commun3", nom = "Crabe", rarete = "Commun", poids = 20, production = 205 },
+	{ id = "Commun4", nom = "Poisson-clown", rarete = "Commun", poids = 15, production = 215 },
+	{ id = "Commun5", nom = "Méduse", rarete = "Commun", poids = 10, production = 225 },
+	{ id = "Rare1", nom = "Hippocampe", rarete = "Rare", poids = 35, production = 540 },
+	{ id = "Rare2", nom = "Tortue", rarete = "Rare", poids = 30, production = 600 },
+	{ id = "Rare3", nom = "Poulpe", rarete = "Rare", poids = 20, production = 645 },
+	{ id = "Rare4", nom = "Poisson-globe", rarete = "Rare", poids = 15, production = 680 },
+	{ id = "Epique1", nom = "Raie manta", rarete = "Epique", poids = 45, production = 1650 },
+	{ id = "Epique2", nom = "Dauphin", rarete = "Epique", poids = 35, production = 1850 },
+	{ id = "Epique3", nom = "Espadon", rarete = "Epique", poids = 20, production = 2050 },
+	{ id = "Legendaire1", nom = "Requin", rarete = "Legendaire", poids = 60, production = 5000 },
+	{ id = "Legendaire2", nom = "Orque", rarete = "Legendaire", poids = 40, production = 6000 },
+	{ id = "Mythique1", nom = "Kraken", rarete = "Mythique", poids = 100, production = 16200 },
 } :: { Animal }
 
 -- Accès direct par id.

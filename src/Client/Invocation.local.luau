@@ -1,10 +1,11 @@
 --!strict
--- Affiche le résultat d'une invocation après le suspense (3 s), ou la raison d'un refus.
--- UI dans StarterGui.Invocation (trouvée par les noms).
+-- Bandeau de messages (UI dans StarterGui.Invocation, trouvée par les noms) :
+-- résultat d'une invocation après le suspense (3 s) ou raison d'un refus, et notifications du serveur.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimauxConfig = require(ReplicatedStorage.Shared.AnimauxConfig)
+local Format = require(ReplicatedStorage.Shared.Format)
 local InvocationConfig = require(ReplicatedStorage.Shared.InvocationConfig)
 
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("Invocation")
@@ -31,7 +32,10 @@ local function montrer(message: string, duree: number)
 		end
 	end)
 end
-local remoteResultat = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ResultatInvocation") :: RemoteEvent
+
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local remoteResultat = remotes:WaitForChild("ResultatInvocation") :: RemoteEvent
 remoteResultat.OnClientEvent:Connect(function(resultat)
 	if resultat.erreur then
 		montrer(RAISONS[resultat.erreur] or "Invocation impossible", 2)
@@ -42,4 +46,17 @@ remoteResultat.OnClientEvent:Connect(function(resultat)
 	local config = AnimauxConfig.ParId[resultat.espece]
 	local alteration = if resultat.alteration then ` · {resultat.alteration} !` else ""
 	montrer(`{config.nom} ({config.rarete}){alteration}`, 3)
+end)
+
+-- Notifications du serveur (ex. gains hors ligne à la connexion).
+local remoteNotification = remotes:WaitForChild("Notification") :: RemoteEvent
+remoteNotification.OnClientEvent:Connect(function(notification)
+	if notification.type == "horsLigne" then
+		local minutes = math.floor(notification.secondes / 60)
+		local duree = if minutes >= 60
+			then `{minutes // 60} h {minutes % 60} min`
+			elseif minutes >= 1 then `{minutes} min`
+			else "moins d'une minute"
+		montrer(`Pendant ton absence ({duree}) : +{Format.abreger(notification.gain)} au collecteur`, 6)
+	end
 end)

@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BoostsConfig = require(ReplicatedStorage.Shared.BoostsConfig)
 local Profil = require(ReplicatedStorage.Shared.Profil)
 local ProfileStore = require(script.Parent.ProfileStore)
 local creerRemote = require(script.Parent.Remotes)
@@ -16,6 +17,7 @@ local profils: { [Player]: any } = {}
 local rng = Random.new()
 
 local remoteEtat = creerRemote("Etat")
+local remoteNotification = creerRemote("Notification")
 
 local Donnees = {}
 
@@ -34,8 +36,8 @@ function Donnees.publier(player: Player)
 	end
 end
 
--- Démarre la session de sauvegarde du joueur, applique le cadeau de bienvenue, prévient les autres systèmes
--- (`auChargement`) puis publie son état.
+-- Démarre la session de sauvegarde du joueur, verse ses gains hors ligne, applique le cadeau de bienvenue,
+-- prévient les autres systèmes (`auChargement`) puis publie son état.
 local function charger(player: Player, auChargement: (Player) -> ())
 	local profil = store:StartSessionAsync(`player_{player.UserId}`, {
 		Cancel = function()
@@ -53,6 +55,9 @@ local function charger(player: Player, auChargement: (Player) -> ())
 
 	profil:AddUserId(player.UserId)
 	profil:Reconcile()
+	-- Avant que la boucle de production voie ce profil : sinon elle verserait toute l'absence, sans plafond.
+	local gain, secondes =
+		Profil.gainsHorsLigne(profil.Data, workspace:GetServerTimeNow(), BoostsConfig.PlafondHorsLigne)
 	profil.OnSessionEnd:Connect(function()
 		profils[player] = nil
 		player:Kick("Ta sauvegarde est ouverte sur un autre serveur. Reconnecte-toi.")
@@ -62,6 +67,9 @@ local function charger(player: Player, auChargement: (Player) -> ())
 	Profil.offrirCadeau(profil.Data, rng)
 	auChargement(player)
 	Donnees.publier(player)
+	if gain > 0 then
+		remoteNotification:FireClient(player, { type = "horsLigne", gain = gain, secondes = secondes })
+	end
 end
 
 -- Branche le chargement et la fermeture des sessions sur l'arrivée et le départ des joueurs.

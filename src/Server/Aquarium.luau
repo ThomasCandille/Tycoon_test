@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnimauxConfig = require(ReplicatedStorage.Shared.AnimauxConfig)
+local Bonus = require(ReplicatedStorage.Shared.Bonus)
 local Profil = require(ReplicatedStorage.Shared.Profil)
 local Donnees = require(script.Parent.Donnees)
 local Parcelles = require(script.Parent.Parcelles)
@@ -110,7 +111,7 @@ function Aquarium.vider(player: Player)
 	end
 end
 
--- Branche les remotes et lance la production : chaque seconde, la production va dans le collecteur.
+-- Branche les remotes et lance la production : chaque seconde, la production (avec bonus) va dans le collecteur.
 -- Le collecteur est répliqué par l'attribut « Collecteur » du joueur (pas de renvoi de l'état complet).
 function Aquarium.demarrer()
 	creerRemote("Placer").OnServerEvent:Connect(surAction(Profil.placer))
@@ -118,14 +119,17 @@ function Aquarium.demarrer()
 
 	task.spawn(function()
 		while true do
-			local ecoule = task.wait(1)
+			task.wait(1)
+			local maintenant = workspace:GetServerTimeNow()
 			for _, player in Players:GetPlayers() do
 				local donnees = Donnees.de(player)
 				if donnees then
-					local production = Profil.productionTotale(donnees)
-					donnees.collecteur += production * ecoule
+					Profil.produire(donnees, maintenant)
 					player:SetAttribute("Collecteur", donnees.collecteur)
-					player:SetAttribute("Production", production)
+					player:SetAttribute(
+						"Production",
+						Profil.productionTotale(donnees) * Bonus.total(donnees, maintenant)
+					)
 				end
 			end
 		end

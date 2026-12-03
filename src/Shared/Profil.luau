@@ -1,6 +1,7 @@
 --!strict
 -- Données sauvegardées d'un joueur et opérations pures dessus (testables hors Studio).
 local AquariumConfig = require(script.Parent.AquariumConfig)
+local Bonus = require(script.Parent.Bonus)
 local Economie = require(script.Parent.Economie)
 local InvocationConfig = require(script.Parent.InvocationConfig)
 local Tirage = require(script.Parent.Tirage)
@@ -26,6 +27,8 @@ export type Donnees = {
 	animaux: { [string]: AnimalPossede }, -- clés texte : ProfileStore refuse les tableaux à trous
 	prochainId: number,
 	cadeauRecu: boolean,
+	derniereProduction: number, -- heure UTC (secondes) du dernier versement de production ; 0 = jamais
+	boostFin: number, -- heure UTC de fin du boost de la boutique ; 0 = jamais acheté
 }
 
 -- Données d'un nouveau joueur (aussi le gabarit de ProfileStore pour compléter les champs manquants).
@@ -40,6 +43,8 @@ function Profil.nouveau(): Donnees
 		animaux = {},
 		prochainId = 1,
 		cadeauRecu = false,
+		derniereProduction = 0,
+		boostFin = 0,
 	}
 end
 
@@ -115,6 +120,28 @@ function Profil.productionTotale(donnees: Donnees): number
 		end
 	end
 	return total
+end
+
+-- Verse dans le collecteur la production depuis le dernier versement, avec tous les bonus (en jeu).
+-- `maintenant` : heure UTC en secondes. Renvoie la quantité versée.
+function Profil.produire(donnees: Donnees, maintenant: number): number
+	local ecoule = if donnees.derniereProduction > 0 then math.max(0, maintenant - donnees.derniereProduction) else 0
+	donnees.derniereProduction = maintenant
+	local gain = Profil.productionTotale(donnees) * Bonus.total(donnees, maintenant) * ecoule
+	donnees.collecteur += gain
+	return gain
+end
+
+-- Gains hors ligne à la connexion : production de l'absence, plafonnée à `plafond` secondes, avec les seuls bonus
+-- permanents (un boost temporaire ne compte pas). Renvoie (quantité versée, secondes prises en compte).
+function Profil.gainsHorsLigne(donnees: Donnees, maintenant: number, plafond: number): (number, number)
+	local ecoule = if donnees.derniereProduction > 0
+		then math.clamp(maintenant - donnees.derniereProduction, 0, plafond)
+		else 0
+	donnees.derniereProduction = maintenant
+	local gain = Profil.productionTotale(donnees) * Bonus.permanent(donnees) * ecoule
+	donnees.collecteur += gain
+	return gain, ecoule
 end
 
 -- Vide le collecteur dans le sac ; renvoie la quantité collectée.

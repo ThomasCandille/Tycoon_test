@@ -3,6 +3,7 @@
 local AquariumConfig = require(script.Parent.AquariumConfig)
 local BoostsConfig = require(script.Parent.BoostsConfig)
 local Bonus = require(script.Parent.Bonus)
+local DecorationsConfig = require(script.Parent.DecorationsConfig)
 local Economie = require(script.Parent.Economie)
 local InvocationConfig = require(script.Parent.InvocationConfig)
 local Tirage = require(script.Parent.Tirage)
@@ -18,6 +19,11 @@ export type AnimalPossede = {
 	place: number?, -- numéro de place dans l'aquarium ; nil s'il est dans l'inventaire
 }
 
+export type DecorationPossedee = {
+	type: string, -- id dans DecorationsConfig
+	case: number?, -- case de la grille ; nil si elle est dans l'inventaire de décorations
+}
+
 export type Donnees = {
 	version: number,
 	argent: number,
@@ -30,6 +36,8 @@ export type Donnees = {
 	cadeauRecu: boolean,
 	derniereProduction: number, -- heure UTC (secondes) du dernier versement de production ; 0 = jamais
 	boostFin: number, -- heure UTC de fin du boost de la boutique ; 0 = jamais acheté
+	decorations: { [string]: DecorationPossedee },
+	prochainIdDecoration: number,
 }
 
 -- Données d'un nouveau joueur (aussi le gabarit de ProfileStore pour compléter les champs manquants).
@@ -46,6 +54,8 @@ function Profil.nouveau(): Donnees
 		cadeauRecu = false,
 		derniereProduction = 0,
 		boostFin = 0,
+		decorations = {},
+		prochainIdDecoration = 1,
 	}
 end
 
@@ -266,6 +276,71 @@ function Profil.acheterBoost(donnees: Donnees, maintenant: number): boolean
 		return false
 	end
 	donnees.boostFin = maintenant + BoostsConfig.Boutique.duree
+	return true
+end
+
+-- Nombre de cases de la grille des décorations (selon les places de l'aquarium).
+function Profil.casesDecorations(donnees: Donnees): number
+	return donnees.places * DecorationsConfig.CasesParPlace
+end
+
+-- Prix de la décoration `type`, ou nil si elle est inconnue ou pas encore débloquée par la plateforme.
+function Profil.prixDecoration(donnees: Donnees, type: string): number?
+	local config = DecorationsConfig.ParId[type]
+	if config == nil then
+		return nil
+	end
+	local palier = DecorationsConfig.Paliers[config.palier]
+	if donnees.plateforme < palier.plateforme then
+		return nil
+	end
+	local possedees = 0
+	for _ in donnees.decorations do
+		possedees += 1
+	end
+	return math.floor(palier.prixBase * (1 + DecorationsConfig.HaussePrix) ^ possedees)
+end
+
+-- Achète la décoration `type` (elle va dans l'inventaire de décorations) ; renvoie son id, ou nil si refusé.
+function Profil.acheterDecoration(donnees: Donnees, type: string): string?
+	if not payer(donnees, Profil.prixDecoration(donnees, type)) then
+		return nil
+	end
+	local id = tostring(donnees.prochainIdDecoration)
+	donnees.prochainIdDecoration += 1
+	donnees.decorations[id] = { type = type }
+	return id
+end
+
+-- Pose la décoration `id` sur la première case libre ; renvoie la case, ou nil si impossible.
+-- shortcut: première case libre, ajouter le choix de la case quand on habillera l'aménagement
+function Profil.placerDecoration(donnees: Donnees, id: string): number?
+	local decoration = donnees.decorations[id]
+	if decoration == nil or decoration.case ~= nil then
+		return nil
+	end
+	local occupees = {}
+	for _, autre in donnees.decorations do
+		if autre.case then
+			occupees[autre.case] = true
+		end
+	end
+	for case = 1, Profil.casesDecorations(donnees) do
+		if not occupees[case] then
+			decoration.case = case
+			return case
+		end
+	end
+	return nil
+end
+
+-- Remet la décoration `id` dans l'inventaire de décorations ; renvoie false si elle n'était pas posée.
+function Profil.retirerDecoration(donnees: Donnees, id: string): boolean
+	local decoration = donnees.decorations[id]
+	if decoration == nil or decoration.case == nil then
+		return false
+	end
+	decoration.case = nil
 	return true
 end
 

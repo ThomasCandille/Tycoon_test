@@ -3,16 +3,29 @@
 -- dans Economie), décorations, boost boutique, boost Robux, GamePass ×2. Les bonus d'une même catégorie
 -- s'additionnent, les catégories se multiplient entre elles.
 local BoostsConfig = require(script.Parent.BoostsConfig)
+local DecorationsConfig = require(script.Parent.DecorationsConfig)
 
 local Bonus = {}
 
 -- Donnees du profil (type minimal, pour éviter un require circulaire avec Profil).
-type Donnees = { boostFin: number }
+type Donnees = { boostFin: number, decorations: { [string]: { type: string, case: number? } } }
+
+-- Bonus additif des décorations placées sur la grille (0.06 = +6 %) ; celles de l'inventaire ne comptent pas.
+function Bonus.decorations(donnees: Donnees): number
+	local total = 0
+	for _, decoration in donnees.decorations do
+		local config = DecorationsConfig.ParId[decoration.type]
+		if decoration.case and config then
+			total += DecorationsConfig.Paliers[config.palier].bonus
+		end
+	end
+	return total
+end
 
 -- Multiplicateur permanent : décorations × GamePass ×2.
--- shortcut: vaut 1 tant que les décorations (lot 7) et le GamePass (lot 10) n'existent pas
-function Bonus.permanent(_donnees: Donnees): number
-	return 1
+-- shortcut: sans le GamePass ×2 tant que la monétisation (lot 10) n'existe pas
+function Bonus.permanent(donnees: Donnees): number
+	return 1 + Bonus.decorations(donnees)
 end
 
 -- Multiplicateur du boost de la boutique à l'instant `maintenant` (secondes UTC).

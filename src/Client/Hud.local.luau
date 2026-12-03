@@ -15,19 +15,19 @@ local cours = cadre:WaitForChild("Cours") :: TextLabel
 local historique = cadre:WaitForChild("Historique") :: TextLabel
 
 EtatClient.suivre(function(donnees)
-	argent.Text = `{Format.abreger(donnees.argent)} pièces`
-	sac.Text = `Sac : {Format.abreger(donnees.sac)}`
+	argent.Text = `💰 {Format.abreger(donnees.argent)}`
+	sac.Text = `🎒 Sac : {Format.abreger(donnees.sac)}`
 end)
 
 local function majProduction()
-	production.Text = `Production : {Format.abreger(joueur:GetAttribute("Production") or 0)}/s`
+	production.Text = `⚡ {Format.abreger(joueur:GetAttribute("Production") or 0)}/s`
 end
 joueur:GetAttributeChangedSignal("Production"):Connect(majProduction)
 majProduction()
 
 local function majBourse()
 	local valeur = ReplicatedStorage:GetAttribute("CoursBourse")
-	cours.Text = if valeur then string.format("Bourse ×%.2f", valeur) else "Bourse"
+	cours.Text = if valeur then string.format("📈 Bourse ×%.2f", valeur) else "📈 Bourse"
 	local liste = ReplicatedStorage:GetAttribute("HistoriqueBourse")
 	-- l'historique commence par le cours actuel, déjà affiché au-dessus
 	historique.Text = if typeof(liste) == "string" then string.gsub(liste, "^%S+%s*", "") else ""

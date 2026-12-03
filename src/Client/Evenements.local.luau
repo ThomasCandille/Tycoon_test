@@ -1,7 +1,7 @@
 --!strict
 -- Événements côté client : bandeau (préavis, temps restant, charges d'étoile), poissons et étoiles affichés autour de
 -- la plateforme centrale (positions calculées comme le serveur), prise au contact, et annonce des pics de la Bourse.
--- UI dans StarterGui.Evenements (Bandeau, Annonce, SonAnnonce) ; effet « EffetAnnonce » (ParticleEmitter) facultatif
+-- UI dans StarterGui.Evenements (Bandeau, SonAnnonce), annonce via la file de messages ; effet « EffetAnnonce » (ParticleEmitter) facultatif
 -- dans la PlateformeCentrale.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +11,7 @@ local BourseConfig = require(ReplicatedStorage.Shared.BourseConfig)
 local Evenements = require(ReplicatedStorage.Shared.Evenements)
 local EvenementsConfig = require(ReplicatedStorage.Shared.EvenementsConfig)
 local EtatClient = require(script.Parent.EtatClient)
+local Messages = require(script.Parent.Messages)
 
 local joueur = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -19,10 +20,8 @@ local remoteEtoile = remotes:WaitForChild("RamasserEtoile") :: RemoteEvent
 
 local gui = joueur:WaitForChild("PlayerGui"):WaitForChild("Evenements")
 local bandeau = gui:WaitForChild("Bandeau") :: TextLabel
-local annonce = gui:WaitForChild("Annonce") :: TextLabel
 local sonAnnonce = gui:FindFirstChild("SonAnnonce")
 bandeau.Visible = false
-annonce.Visible = false
 
 local NOMS = { Banc = "Banc de poissons", Etoiles = "Étoiles filantes" }
 local COULEURS = { Banc = Color3.fromRGB(255, 140, 50), Etoiles = Color3.fromRGB(255, 230, 80) }
@@ -95,8 +94,7 @@ end
 
 -- Annonce un pic de la Bourse à tout le serveur (bandeau en haut, son, effet sur la plateforme centrale).
 local function annoncerPic(cours: number)
-	annonce.Text = string.format("La Bourse s'envole : ×%.2f !", cours)
-	annonce.Visible = true
+	Messages.afficher(string.format("📈 La Bourse s'envole : ×%.2f !", cours), "annonce", 5)
 	if sonAnnonce and sonAnnonce:IsA("Sound") and sonAnnonce.SoundId ~= "" then
 		sonAnnonce:Play()
 	end
@@ -105,9 +103,6 @@ local function annoncerPic(cours: number)
 	if effet and effet:IsA("ParticleEmitter") then
 		effet:Emit(40)
 	end
-	task.delay(5, function()
-		annonce.Visible = false
-	end)
 end
 
 local coursPrecedent = ReplicatedStorage:GetAttribute("CoursBourse")

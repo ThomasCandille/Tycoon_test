@@ -83,7 +83,8 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 - Après une modification de gameplay, la tester en Play via MCP quand Studio est disponible, et lire la sortie console (`get_console_output`) avant d'annoncer que c'est fini.
 
 ## UI
-- Claude crée une UI fonctionnelle et sobre ; les artistes l'habillent ensuite dans Studio.
+- Claude crée une UI au rendu le plus abouti possible, comme un vrai jeu (couleurs, polices, animations, effets) ; les artistes la remplaceront ensuite dans Studio.
+- Tutoriel : des flèches vers les points à atteindre et des consignes très courtes, pas de longs textes.
 - Le code trouve les éléments par leur nom, jamais par leur position ou leur style. Ne pas renommer ni déplacer un élément d'UI après qu'un artiste l'a habillé sans demander.
 - Toute UI doit être utilisable au doigt sur mobile (boutons assez grands, rien sous les contrôles tactiles Roblox) et vérifiée dans l'émulateur mobile de Studio.
 - Les VFX et annonces (ex. pics de la Bourse) ne couvrent jamais l'écran ni les contrôles tactiles.
@@ -115,6 +116,8 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 - Open Cloud ne peut archiver que certains types (Decal…) : les Models et Packages s'archivent à la main dans le Creator Dashboard.
 
 ## Pièges connus (scripts)
+- Certains emojis et symboles ne s'affichent pas dans les polices Roblox (ex. 🪙 🪸 ➜ ✕) : vérifier en capture, sinon dessiner la forme avec des Frames.
+- Dans une BillboardGui, les Frames tournées (`Rotation`) ne s'affichent que si `ClipsDescendants = false`. Les BillboardGui en `AlwaysOnTop` n'apparaissent pas dans `screen_capture`.
 - `StreamingEnabled` est actif : côté client, les parties d'une parcelle arrivent après le modèle tagué. Rafraîchir sur `DescendantAdded` / `WaitForChild` au lieu de lire la parcelle une seule fois au démarrage.
 - Côté client, un tag peut être répliqué avant le `PrimaryPart` du modèle : attendre `GetPropertyChangedSignal("PrimaryPart")` au lieu d'abandonner avec un `warn`.
 

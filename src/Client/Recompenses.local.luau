@@ -161,7 +161,7 @@ local function maj()
 		aReclamer = true
 	end
 
-	boutonOuvrir.Text = if aReclamer then "Cadeaux !" else "Cadeaux"
+	boutonOuvrir.Text = if aReclamer then "🎁 Cadeaux !" else "🎁 Cadeaux"
 end
 
 EtatClient.Change:Connect(maj)

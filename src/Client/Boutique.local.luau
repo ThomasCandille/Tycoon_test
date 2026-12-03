@@ -52,15 +52,15 @@ local function maj()
 	if etat == "actif" then
 		texteBoost.Text = `Boost actif : {minutesSecondes(fin - maintenant)}`
 		boutonBoost.Text = "Actif"
-		boutonOuvrir.Text = `×{BoostsConfig.Boutique.multiplicateur} · {minutesSecondes(fin - maintenant)}`
+		boutonOuvrir.Text = `⚡×{BoostsConfig.Boutique.multiplicateur} {minutesSecondes(fin - maintenant)}`
 	elseif etat == "recharge" then
 		texteBoost.Text = `Recharge : {minutesSecondes(fin - maintenant)}`
 		boutonBoost.Text = Format.abreger(prix)
-		boutonOuvrir.Text = "Boutique"
+		boutonOuvrir.Text = "🛒 Boutique"
 	else
 		texteBoost.Text = DESCRIPTION
 		boutonBoost.Text = Format.abreger(prix)
-		boutonOuvrir.Text = "Boutique"
+		boutonOuvrir.Text = "🛒 Boutique"
 	end
 	boutonBoost.BackgroundColor3 = if etat == "disponible" and donnees.argent >= prix
 		then COULEUR_ACHAT

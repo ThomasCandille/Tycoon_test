@@ -1,9 +1,11 @@
 --!strict
--- Panneau d'inventaire : liste des animaux (Placer / Retirer) et, pour l'animal sélectionné, monter de niveau ou revendre.
+-- Panneau d'inventaire : liste des animaux (Placer / Retirer) et, pour l'animal sélectionné, monter de niveau,
+-- revendre ou acheter une altération (panneau « Alterations », un bouton par altération vendue, nommé par son id).
 -- UI dans StarterGui.Inventaire (trouvée par les noms).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AlterationsConfig = require(ReplicatedStorage.Shared.AlterationsConfig)
 local AnimauxConfig = require(ReplicatedStorage.Shared.AnimauxConfig)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -15,6 +17,7 @@ local remotePlacer = remotes:WaitForChild("Placer") :: RemoteEvent
 local remoteRetirer = remotes:WaitForChild("Retirer") :: RemoteEvent
 local remoteNiveau = remotes:WaitForChild("MonterNiveau") :: RemoteEvent
 local remoteRevendre = remotes:WaitForChild("Revendre") :: RemoteEvent
+local remoteAlteration = remotes:WaitForChild("AppliquerAlteration") :: RemoteEvent
 
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("Inventaire")
 local panneau = gui:WaitForChild("Panneau") :: Frame
@@ -27,8 +30,11 @@ local actions = panneau:WaitForChild("Actions") :: Frame
 local detail = actions:WaitForChild("Detail") :: TextLabel
 local boutonNiveau = actions:WaitForChild("BoutonNiveau") :: TextButton
 local boutonVendre = actions:WaitForChild("BoutonVendre") :: TextButton
+local boutonAlterer = actions:WaitForChild("BoutonAlterer") :: TextButton
+local cadreAlterations = panneau:WaitForChild("Alterations") :: Frame
 modeleLigne.Visible = false
 actions.Visible = false
+cadreAlterations.Visible = false
 
 local COULEUR_LIGNE = modeleLigne.BackgroundColor3
 local COULEUR_SELECTION = Color3.fromRGB(60, 95, 140)
@@ -39,6 +45,20 @@ local COULEUR_INDISPONIBLE = Color3.fromRGB(90, 100, 115) -- pas assez d'argent,
 
 local selection: string? = nil
 local confirmationVente = false -- la revente demande un 2e appui (elle est définitive)
+local confirmationAlteration: string? = nil -- remplacer une altération demande un 2e appui
+
+-- Boutons des altérations vendues en boutique (trouvés par leur nom = id de l'altération).
+local boutonsAlteration: { [string]: TextButton } = {}
+for _, config in AlterationsConfig.Liste do
+	if config.rentabilite then
+		local bouton = cadreAlterations:FindFirstChild(config.id)
+		if bouton and bouton:IsA("TextButton") then
+			boutonsAlteration[config.id] = bouton
+		else
+			warn(`Inventaire.Panneau.Alterations : pas de bouton « {config.id} »`)
+		end
+	end
+end
 
 boutonInventaire.Activated:Connect(function()
 	panneau.Visible = not panneau.Visible
@@ -59,9 +79,25 @@ local function majActions(donnees: Profil.Donnees)
 	if selection == nil or animal == nil then
 		selection = nil
 		actions.Visible = false
+		cadreAlterations.Visible = false
 		return
 	end
 	actions.Visible = true
+	for alteration, bouton in boutonsAlteration do
+		local config = AlterationsConfig.ParId[alteration]
+		local prixAlteration = Profil.prixAlteration(donnees, selection, alteration)
+		if animal.alteration == alteration then
+			bouton.Text = `{alteration} ×{config.multiplicateur} · actuelle`
+		elseif confirmationAlteration == alteration then
+			bouton.Text = `Remplacer {animal.alteration} ?`
+		else
+			bouton.Text = `{alteration} ×{config.multiplicateur} · {Format.abreger(prixAlteration or 0)}`
+		end
+		bouton.BackgroundColor3 = if confirmationAlteration == alteration
+			then COULEUR_CONFIRMER
+			elseif prixAlteration and donnees.argent >= prixAlteration then COULEUR_NIVEAU
+			else COULEUR_INDISPONIBLE
+	end
 	detail.Text = nomAnimal(animal)
 	local prix = Profil.prixNiveau(donnees, selection)
 	boutonNiveau.Text = if prix then `Niveau + · {Format.abreger(prix)}` else "Niveau max"
@@ -125,6 +161,7 @@ local function majListe(donnees: Profil.Donnees)
 		zoneSelection.Activated:Connect(function()
 			selection = if selection == id then nil else id
 			confirmationVente = false
+			confirmationAlteration = nil
 			majListe(donnees)
 		end)
 		ligne.Parent = liste
@@ -158,5 +195,38 @@ boutonVendre.Activated:Connect(function()
 	confirmationVente = false
 	remoteRevendre:FireServer(selection)
 end)
+
+boutonAlterer.Activated:Connect(function()
+	cadreAlterations.Visible = not cadreAlterations.Visible
+end)
+
+for alteration, bouton in boutonsAlteration do
+	bouton.Activated:Connect(function()
+		local donnees = EtatClient.donnees
+		local animal = if selection and donnees then donnees.animaux[selection] else nil
+		if
+			animal == nil
+			or donnees == nil
+			or Profil.prixAlteration(donnees, selection :: string, alteration) == nil
+		then
+			return
+		end
+		-- Remplacer une altération existante demande un 2e appui (GDD).
+		if animal.alteration and confirmationAlteration ~= alteration then
+			confirmationAlteration = alteration
+			majActions(donnees)
+			task.delay(3, function()
+				local actuelles = EtatClient.donnees
+				if confirmationAlteration == alteration and actuelles then
+					confirmationAlteration = nil
+					majActions(actuelles)
+				end
+			end)
+			return
+		end
+		confirmationAlteration = nil
+		remoteAlteration:FireServer(selection, alteration)
+	end)
+end
 
 EtatClient.suivre(majListe)

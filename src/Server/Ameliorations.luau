@@ -37,6 +37,16 @@ function Ameliorations.demarrer()
 	brancher("AcheterBoost", function(donnees)
 		return Profil.acheterBoost(donnees, workspace:GetServerTimeNow())
 	end)
+	creerRemote("AppliquerAlteration").OnServerEvent:Connect(function(player, id: unknown, alteration: unknown)
+		local donnees = Donnees.de(player)
+		if donnees == nil or typeof(id) ~= "string" or typeof(alteration) ~= "string" then
+			return
+		end
+		if Profil.appliquerAlteration(donnees, id, alteration) then
+			Aquarium.charger(player)
+			Donnees.publier(player)
+		end
+	end)
 end
 
 return Ameliorations

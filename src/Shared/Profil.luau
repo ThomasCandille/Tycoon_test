@@ -1,5 +1,7 @@
 --!strict
 -- Données sauvegardées d'un joueur et opérations pures dessus (testables hors Studio).
+local AlterationsConfig = require(script.Parent.AlterationsConfig)
+local AnimauxConfig = require(script.Parent.AnimauxConfig)
 local AquariumConfig = require(script.Parent.AquariumConfig)
 local BoostsConfig = require(script.Parent.BoostsConfig)
 local Bonus = require(script.Parent.Bonus)
@@ -276,6 +278,27 @@ function Profil.acheterBoost(donnees: Donnees, maintenant: number): boolean
 		return false
 	end
 	donnees.boostFin = maintenant + BoostsConfig.Boutique.duree
+	return true
+end
+
+-- Prix de l'altération `alteration` en boutique pour l'animal `id`, ou nil si impossible
+-- (animal inconnu, altération pas vendue en boutique, ou animal déjà porteur de cette altération).
+function Profil.prixAlteration(donnees: Donnees, id: string, alteration: string): number?
+	local animal = donnees.animaux[id]
+	local config = AlterationsConfig.ParId[alteration]
+	if animal == nil or config == nil or config.rentabilite == nil or animal.alteration == alteration then
+		return nil
+	end
+	local base = AnimauxConfig.ProductionBase[AnimauxConfig.ParId[animal.espece].rarete]
+	return math.floor(base * (config.multiplicateur - 1) * config.rentabilite)
+end
+
+-- Achète et applique l'altération `alteration` sur l'animal `id` (remplace l'ancienne) ; renvoie true si appliquée.
+function Profil.appliquerAlteration(donnees: Donnees, id: string, alteration: string): boolean
+	if not payer(donnees, Profil.prixAlteration(donnees, id, alteration)) then
+		return false
+	end
+	donnees.animaux[id].alteration = alteration
 	return true
 end
 

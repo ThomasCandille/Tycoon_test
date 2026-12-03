@@ -22,7 +22,8 @@ DecorationsConfig.Paliers = {
 	{ plateforme = 5, bonus = 0.20, prixBase = 150_000_000 },
 } :: { Palier }
 
-export type Decoration = { id: string, nom: string, palier: number }
+-- palier : décoration achetée en pièces ; bonus : décoration Robux (bonus propre, hors règle de hausse de prix).
+export type Decoration = { id: string, nom: string, palier: number?, bonus: number? }
 
 DecorationsConfig.Liste = {
 	{ id = "Algue", nom = "Algue", palier = 1 },
@@ -36,7 +37,18 @@ DecorationsConfig.Liste = {
 	{ id = "Colonne", nom = "Colonne", palier = 4 },
 	{ id = "Cristal", nom = "Cristal", palier = 5 },
 	{ id = "Trident", nom = "Trident", palier = 5 },
+	{ id = "RobuxPerle", nom = "Perle géante", bonus = 0.05 },
+	{ id = "RobuxFontaine", nom = "Fontaine", bonus = 0.10 },
+	{ id = "RobuxChateau", nom = "Château", bonus = 0.15 },
 } :: { Decoration }
+
+-- Bonus d'une décoration (celui de son palier, ou le sien pour une décoration Robux).
+function DecorationsConfig.bonus(decoration: Decoration): number
+	if decoration.bonus then
+		return decoration.bonus
+	end
+	return DecorationsConfig.Paliers[decoration.palier :: number].bonus
+end
 
 DecorationsConfig.ParId = {} :: { [string]: Decoration }
 for _, decoration in DecorationsConfig.Liste do

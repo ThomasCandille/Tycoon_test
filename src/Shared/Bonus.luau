@@ -11,6 +11,8 @@ local Bonus = {}
 type Donnees = {
 	boostFin: number,
 	boostOffertFin: number,
+	boostRobuxFin: { [string]: number },
+	gamepass: { [string]: boolean },
 	decorations: { [string]: { type: string, case: number? } },
 }
 
@@ -20,16 +22,27 @@ function Bonus.decorations(donnees: Donnees): number
 	for _, decoration in donnees.decorations do
 		local config = DecorationsConfig.ParId[decoration.type]
 		if decoration.case and config then
-			total += DecorationsConfig.Paliers[config.palier].bonus
+			total += DecorationsConfig.bonus(config)
 		end
 	end
 	return total
 end
 
 -- Multiplicateur permanent : décorations × GamePass ×2.
--- shortcut: sans le GamePass ×2 tant que la monétisation (lot 10) n'existe pas
 function Bonus.permanent(donnees: Donnees): number
-	return 1 + Bonus.decorations(donnees)
+	local gamepass = if donnees.gamepass.Production2 then BoostsConfig.MultiplicateurGamePass else 1
+	return (1 + Bonus.decorations(donnees)) * gamepass
+end
+
+-- Multiplicateur des boosts Robux actifs à `maintenant` : même catégorie, donc additifs (×2 et ×3 = ×4).
+function Bonus.boostRobux(donnees: Donnees, maintenant: number): number
+	local total = 1
+	for cle, config in BoostsConfig.Robux do
+		if maintenant < (donnees.boostRobuxFin[cle] or 0) then
+			total += config.multiplicateur - 1
+		end
+	end
+	return total
 end
 
 -- Multiplicateur du boost de la boutique à l'instant `maintenant` (secondes UTC).
@@ -41,7 +54,7 @@ end
 
 -- Multiplicateur total appliqué à la production en jeu.
 function Bonus.total(donnees: Donnees, maintenant: number): number
-	return Bonus.permanent(donnees) * Bonus.boostBoutique(donnees, maintenant)
+	return Bonus.permanent(donnees) * Bonus.boostBoutique(donnees, maintenant) * Bonus.boostRobux(donnees, maintenant)
 end
 
 return Bonus

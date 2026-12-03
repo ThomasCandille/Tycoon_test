@@ -3,7 +3,6 @@
 local DecorationsConfig = require(script.Parent.DecorationsConfig)
 local Profil = require(script.Parent.Profil)
 local RecompensesConfig = require(script.Parent.RecompensesConfig)
-local AquariumConfig = require(script.Parent.AquariumConfig)
 local Bonus = require(script.Parent.Bonus)
 local Tirage = require(script.Parent.Tirage)
 
@@ -19,7 +18,7 @@ end
 
 -- Ajoute un animal, ou le met de côté si l'inventaire est plein ; renvoie true s'il a été mis de côté.
 local function ajouterOuMettreDeCote(donnees: Profil.Donnees, espece: string, alteration: string?): boolean
-	if Profil.nombreAnimaux(donnees) >= AquariumConfig.TailleInventaire then
+	if Profil.nombreAnimaux(donnees) >= Profil.tailleInventaire(donnees) then
 		table.insert(donnees.animauxEnAttente, { espece = espece, alteration = alteration })
 		return true
 	end
@@ -139,7 +138,7 @@ end
 -- Récupère les animaux mis de côté, tant qu'il y a de la place ; renvoie le nombre récupéré.
 function Recompenses.reclamerEnAttente(donnees: Profil.Donnees): number
 	local recuperes = 0
-	while #donnees.animauxEnAttente > 0 and Profil.nombreAnimaux(donnees) < AquariumConfig.TailleInventaire do
+	while #donnees.animauxEnAttente > 0 and Profil.nombreAnimaux(donnees) < Profil.tailleInventaire(donnees) do
 		local animal = table.remove(donnees.animauxEnAttente, 1) :: { espece: string, alteration: string? }
 		Profil.ajouterAnimal(donnees, animal.espece, animal.alteration)
 		recuperes += 1

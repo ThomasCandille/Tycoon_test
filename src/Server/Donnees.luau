@@ -26,6 +26,14 @@ function Donnees.de(player: Player): Profil.Donnees?
 	return if profil then profil.Data else nil
 end
 
+-- Session ProfileStore du joueur (pour les reçus Robux, qui doivent attendre la sauvegarde), ou nil.
+function Donnees.profil(player: Player): any
+	return profils[player]
+end
+
+-- Appelé au chargement, avant les gains hors ligne (ex. vérifier les GamePass, qui changent le plafond).
+Donnees.avantGains = nil :: ((Player, Profil.Donnees) -> ())?
+
 -- Envoie l'état complet du joueur à son client, après chaque changement.
 -- shortcut: état complet à chaque envoi, passer à des envois partiels si le réseau devient un problème
 function Donnees.publier(player: Player)
@@ -60,9 +68,14 @@ local function charger(player: Player, auChargement: (Player) -> ())
 	profil:AddUserId(player.UserId)
 	profil:Reconcile()
 	Profil.migrer(profil.Data)
+	if Donnees.avantGains then
+		Donnees.avantGains(player, profil.Data)
+	end
 	-- Avant que la boucle de production voie ce profil : sinon elle verserait toute l'absence, sans plafond.
-	local gain, secondes =
-		Profil.gainsHorsLigne(profil.Data, workspace:GetServerTimeNow(), BoostsConfig.PlafondHorsLigne)
+	local plafond = if profil.Data.gamepass.HorsLigne8h
+		then BoostsConfig.PlafondHorsLigneGamePass
+		else BoostsConfig.PlafondHorsLigne
+	local gain, secondes = Profil.gainsHorsLigne(profil.Data, workspace:GetServerTimeNow(), plafond)
 	profil.OnSessionEnd:Connect(function()
 		profils[player] = nil
 		player:Kick("Ta sauvegarde est ouverte sur un autre serveur. Reconnecte-toi.")

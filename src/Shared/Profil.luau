@@ -9,6 +9,7 @@ local DecorationsConfig = require(script.Parent.DecorationsConfig)
 local Economie = require(script.Parent.Economie)
 local EvenementsConfig = require(script.Parent.EvenementsConfig)
 local InvocationConfig = require(script.Parent.InvocationConfig)
+local MonetisationConfig = require(script.Parent.MonetisationConfig)
 local Tirage = require(script.Parent.Tirage)
 local TutorielConfig = require(script.Parent.TutorielConfig)
 
@@ -52,6 +53,10 @@ export type Donnees = {
 	tempsJeuSecondes: number, -- temps de jeu cumulé ce jour-là
 	tempsJeuReclames: { [string]: boolean }, -- paliers réclamés ce jour-là (clé : minutes en texte)
 	tutoriel: number, -- étape en cours du tutoriel (TutorielConfig) ; au-delà de la dernière = terminé
+	gamepass: { [string]: boolean }, -- GamePass possédés (clés de MonetisationConfig.GamePass), vérifiés à chaque connexion
+	boostRobuxFin: { [string]: number }, -- fin (UTC) de chaque boost Robux (clés de BoostsConfig.Robux)
+	inventaireBonus: number, -- places d'inventaire achetées en Robux
+	recus: { string }, -- derniers reçus Robux attribués (PurchaseId), du plus ancien au plus récent
 }
 
 -- Données d'un nouveau joueur (aussi le gabarit de ProfileStore pour compléter les champs manquants).
@@ -80,6 +85,10 @@ function Profil.nouveau(): Donnees
 		tempsJeuSecondes = 0,
 		tempsJeuReclames = {},
 		tutoriel = 1,
+		gamepass = {},
+		boostRobuxFin = {},
+		inventaireBonus = 0,
+		recus = {},
 	}
 end
 
@@ -131,7 +140,7 @@ function Profil.invoquer(donnees: Donnees, rng: Random): (string?, Tirage.Result
 	if donnees.argent < prix then
 		return nil, "argent"
 	end
-	if Profil.nombreAnimaux(donnees) >= AquariumConfig.TailleInventaire then
+	if Profil.nombreAnimaux(donnees) >= Profil.tailleInventaire(donnees) then
 		return nil, "inventaire"
 	end
 	donnees.argent -= prix
@@ -393,6 +402,67 @@ function Profil.utiliserObjetAlteration(donnees: Donnees, id: string, alteration
 	return true
 end
 
+-- Taille de l'inventaire d'animaux (agrandi par les achats Robux).
+function Profil.tailleInventaire(donnees: Donnees): number
+	return AquariumConfig.TailleInventaire + donnees.inventaireBonus
+end
+
+-- Le produit Robux peut-il être proposé au joueur maintenant ? (place suivante du bon palier de prix, décoration Robux
+-- pas encore possédée.)
+function Profil.produitDisponible(donnees: Donnees, produit: MonetisationConfig.Produit): boolean
+	if produit.type == "place" then
+		return table.find(produit.places :: { number }, donnees.places + 1) ~= nil
+	elseif produit.type == "decoration" then
+		for _, decoration in donnees.decorations do
+			if decoration.type == produit.decoration then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Donne le contenu d'un produit Robux acheté (le paiement est déjà fait : on donne toujours ce qui est possible).
+function Profil.donnerProduit(donnees: Donnees, produit: MonetisationConfig.Produit, maintenant: number)
+	if produit.type == "place" then
+		donnees.places = math.min(donnees.places + 1, MonetisationConfig.PlacesMax)
+	elseif produit.type == "inventaire" then
+		donnees.inventaireBonus += MonetisationConfig.InventaireParAchat
+	elseif produit.type == "boost" then
+		local cle = produit.boost :: string
+		local depart = math.max(maintenant, donnees.boostRobuxFin[cle] or 0) -- racheter prolonge
+		donnees.boostRobuxFin[cle] = depart + BoostsConfig.Robux[cle].duree
+	elseif produit.type == "alteration" then
+		local alteration = produit.alteration :: string
+		donnees.objetsAlteration[alteration] = (donnees.objetsAlteration[alteration] or 0) + 1
+	elseif produit.type == "decoration" then
+		local id = tostring(donnees.prochainIdDecoration)
+		donnees.prochainIdDecoration += 1
+		donnees.decorations[id] = { type = produit.decoration :: string }
+	else
+		warn(`Produit Robux de type inconnu : {produit.type}`)
+	end
+end
+
+-- Attribue un reçu Robux une seule fois : renvoie false s'il a déjà été attribué. Le reçu est noté dans la même
+-- modification des données que le contenu (sauvegardés ensemble).
+function Profil.attribuerRecu(
+	donnees: Donnees,
+	recu: string,
+	produit: MonetisationConfig.Produit,
+	maintenant: number
+): boolean
+	if table.find(donnees.recus, recu) then
+		return false
+	end
+	Profil.donnerProduit(donnees, produit, maintenant)
+	table.insert(donnees.recus, recu)
+	while #donnees.recus > MonetisationConfig.RecusGardes do
+		table.remove(donnees.recus, 1)
+	end
+	return true
+end
+
 -- Nombre de cases de la grille des décorations (selon les places de l'aquarium).
 function Profil.casesDecorations(donnees: Donnees): number
 	return donnees.places * DecorationsConfig.CasesParPlace
@@ -404,13 +474,20 @@ function Profil.prixDecoration(donnees: Donnees, type: string): number?
 	if config == nil then
 		return nil
 	end
+	if config.palier == nil then
+		return nil -- décoration Robux : pas en vente contre des pièces
+	end
 	local palier = DecorationsConfig.Paliers[config.palier]
 	if donnees.plateforme < palier.plateforme then
 		return nil
 	end
+	-- les décorations Robux ne comptent pas dans la hausse de prix
 	local possedees = 0
-	for _ in donnees.decorations do
-		possedees += 1
+	for _, decoration in donnees.decorations do
+		local autre = DecorationsConfig.ParId[decoration.type]
+		if autre and autre.palier then
+			possedees += 1
+		end
 	end
 	return math.floor(palier.prixBase * (1 + DecorationsConfig.HaussePrix) ^ possedees)
 end

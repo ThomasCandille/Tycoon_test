@@ -35,9 +35,9 @@ boutonFermer.Activated:Connect(function()
 	panneau.Visible = false
 end)
 
--- Bonus d'un palier, en texte (« +2 % »).
-local function texteBonus(palier: number): string
-	return `+{math.round(DecorationsConfig.Paliers[palier].bonus * 100)} %`
+-- Bonus d'une décoration, en texte (« +2 % »).
+local function texteBonus(config: DecorationsConfig.Decoration): string
+	return `+{math.round(DecorationsConfig.bonus(config) * 100)} %`
 end
 
 -- Ajoute une ligne à la liste ; `action` nil = bouton grisé et inactif.
@@ -83,7 +83,8 @@ EtatClient.suivre(function(donnees)
 		if (da.case ~= nil) ~= (db.case ~= nil) then
 			return da.case ~= nil
 		end
-		return DecorationsConfig.ParId[da.type].palier > DecorationsConfig.ParId[db.type].palier
+		-- les décorations Robux (sans palier) en premier
+		return (DecorationsConfig.ParId[da.type].palier or 99) > (DecorationsConfig.ParId[db.type].palier or 99)
 	end)
 	local ordre = 0
 	for _, id in ids do
@@ -91,14 +92,14 @@ EtatClient.suivre(function(donnees)
 		local config = DecorationsConfig.ParId[decoration.type]
 		ordre += 1
 		if decoration.case then
-			ligne(ordre, config.nom, `{texteBonus(config.palier)} · posée`, "Retirer", function()
+			ligne(ordre, config.nom, `{texteBonus(config)} · posée`, "Retirer", function()
 				remoteRetirer:FireServer(id)
 			end)
 		else
 			ligne(
 				ordre,
 				config.nom,
-				`{texteBonus(config.palier)} · inventaire`,
+				`{texteBonus(config)} · inventaire`,
 				"Poser",
 				if posees < cases
 					then function()
@@ -112,17 +113,20 @@ EtatClient.suivre(function(donnees)
 	local achatPossible = false
 	-- Catalogue.
 	for _, config in DecorationsConfig.Liste do
+		if config.palier == nil then
+			continue -- décoration Robux : vendue dans la Boutique
+		end
 		ordre += 1
 		local prix = Profil.prixDecoration(donnees, config.id)
-		local palier = DecorationsConfig.Paliers[config.palier]
+		local palier = DecorationsConfig.Paliers[config.palier :: number]
 		if prix == nil then
-			ligne(ordre, config.nom, `{texteBonus(config.palier)} · plateforme {palier.plateforme}`, "Verrouillé")
+			ligne(ordre, config.nom, `{texteBonus(config)} · plateforme {palier.plateforme}`, "Verrouillé")
 		else
 			achatPossible = achatPossible or donnees.argent >= prix
 			ligne(
 				ordre,
 				config.nom,
-				`{texteBonus(config.palier)} · à acheter`,
+				`{texteBonus(config)} · à acheter`,
 				Format.abreger(prix),
 				if donnees.argent >= prix
 					then function()

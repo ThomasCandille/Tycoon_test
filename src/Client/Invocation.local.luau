@@ -184,7 +184,9 @@ end
 -- Notifications du serveur.
 local remoteNotification = remotes:WaitForChild("Notification") :: RemoteEvent
 remoteNotification.OnClientEvent:Connect(function(notification)
-	if notification.type == "recompense" then
+	if notification.type == "achat" then
+		Messages.afficher(`🛍️ Merci ! {notification.nom}`, "succes", 3)
+	elseif notification.type == "recompense" then
 		Messages.afficher(`🎁 {texteGain(notification.gain)}`, "succes", 3)
 	elseif notification.type == "poisson" then
 		Messages.afficher(`🐟 +{Format.abreger(notification.gain)}`, "succes", 1.2)

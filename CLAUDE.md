@@ -111,7 +111,7 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 ## Assets et import
 - Un asset réutilisable (Asset Manager) doit être créé à partir du modèle **configuré** (tag + attributs), jamais depuis l'import brut du GLB, qui n'a ni tag ni attributs. Méthode : `SerializationService:SerializeInstancesAsync` → `.rbxm` dans `exports/` (vérifier un checksum) → upload Open Cloud `assetType: Model`.
 - Import d'un GLB (Blender, 1 m = 1 stud) : le modèle arrive tourné d'environ 180°, non ancré, et le Model et le MeshPart peuvent porter le même nom → chercher le MeshPart par classe (`IsA`), pas par nom.
-- Orienter les animaux pour que la tête suive le `LookVector` (−Z) du PrimaryPart.
+- Orienter les animaux pour que la tête suive le `LookVector` (−Z) du PrimaryPart. Tourner une MeshPart tourne aussi sa géométrie : mettre plutôt une petite partie invisible « Racine » comme PrimaryPart, orientée tête en avant (un modèle Blender tête en +X arrive tête en −X dans Roblox).
 - Style voxel. Les assets provisoires doivent être de qualité, avec son et effets visuels.
 - Open Cloud ne peut archiver que certains types (Decal…) : les Models et Packages s'archivent à la main dans le Creator Dashboard.
 

@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local AnimauxConfig = require(ReplicatedStorage.Shared.AnimauxConfig)
 local Bonus = require(ReplicatedStorage.Shared.Bonus)
@@ -22,13 +23,19 @@ local COULEURS_PROVISOIRES = {
 	Mythique = Color3.fromRGB(255, 70, 90),
 }
 
--- Modèle d'un animal : ReplicatedStorage.Assets.Animaux[espece] s'il existe, sinon un bloc provisoire coloré.
+-- Modèle d'un animal : d'abord celui des artistes (ReplicatedStorage.Assets.Animaux), puis le provisoire voxel
+-- (ServerStorage.AnimauxProvisoires), sinon un bloc coloré. La tête suit le LookVector (−Z) du PrimaryPart.
 local function creerModele(espece: string): Model
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local dossier = assets and assets:FindFirstChild("Animaux")
-	local source = dossier and dossier:FindFirstChild(espece)
-	if source and source:IsA("Model") then
-		return source:Clone()
+	for _, dossier in
+		{
+			ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets:FindFirstChild("Animaux"),
+			ServerStorage:FindFirstChild("AnimauxProvisoires"),
+		}
+	do
+		local source = dossier and dossier:FindFirstChild(espece)
+		if source and source:IsA("Model") then
+			return source:Clone()
+		end
 	end
 	local modele = Instance.new("Model")
 	local corps = Instance.new("Part")
@@ -69,7 +76,10 @@ local function rafraichirModeles(player: Player)
 				end
 			end
 			-- Position de départ au hasard dans l'eau ; la nage est animée côté client.
-			local demi = eau.Size / 2 - Vector3.new(2, 2, 2)
+			-- marge aux parois : au moins la demi-longueur de l'animal, pour qu'il reste dans l'eau
+			local taille = modele:GetExtentsSize()
+			local marge = math.max(2, math.max(taille.X, taille.Y, taille.Z) / 2 + 0.5)
+			local demi = (eau.Size / 2 - Vector3.one * marge):Max(Vector3.zero)
 			local decalage = Vector3.new(
 				(math.random() * 2 - 1) * demi.X,
 				(math.random() * 2 - 1) * demi.Y,

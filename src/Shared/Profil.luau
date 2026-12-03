@@ -117,6 +117,22 @@ function Profil.productionTotale(donnees: Donnees): number
 	return total
 end
 
+-- Vide le collecteur dans le sac ; renvoie la quantité collectée.
+function Profil.collecter(donnees: Donnees): number
+	local quantite = donnees.collecteur
+	donnees.sac += quantite
+	donnees.collecteur = 0
+	return quantite
+end
+
+-- Vend tout le sac au cours `cours` de la Bourse ; renvoie les pièces gagnées.
+function Profil.vendre(donnees: Donnees, cours: number): number
+	local gain = Economie.vente(donnees.sac, cours)
+	donnees.argent += gain
+	donnees.sac = 0
+	return gain
+end
+
 -- Donne le cadeau de bienvenue (un animal de la rareté prévue) une seule fois ; renvoie son id, ou nil s'il est déjà reçu.
 function Profil.offrirCadeau(donnees: Donnees, rng: Random): string?
 	if donnees.cadeauRecu then

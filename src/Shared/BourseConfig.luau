@@ -14,4 +14,5 @@ return {
 	},
 	SeuilPanneau = 1.5, -- le panneau du point de vente s'illumine
 	SeuilAnnonce = 1.8, -- annonce à tout le serveur
+	TailleHistorique = 10, -- derniers cours affichés (affichage seulement)
 }

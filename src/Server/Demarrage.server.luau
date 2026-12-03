@@ -3,12 +3,16 @@
 local Players = game:GetService("Players")
 
 local Aquarium = require(script.Parent.Aquarium)
+local Bourse = require(script.Parent.Bourse)
 local Donnees = require(script.Parent.Donnees)
 local Invocation = require(script.Parent.Invocation)
 local Parcelles = require(script.Parent.Parcelles)
+local Vente = require(script.Parent.Vente)
 
+Bourse.demarrer()
 Aquarium.demarrer()
 Invocation.demarrer()
+Vente.demarrer()
 
 Players.PlayerRemoving:Connect(function(player)
 	Aquarium.vider(player)

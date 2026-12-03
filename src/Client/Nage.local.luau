@@ -36,6 +36,11 @@ local function ajouter(instance: Instance)
 	while instance.Parent and not instance.PrimaryPart do
 		instance:GetPropertyChangedSignal("PrimaryPart"):Wait()
 	end
+	-- Avec le streaming, l'eau peut arriver après le modèle.
+	local parcelle = instance.Parent and instance.Parent.Parent
+	if parcelle then
+		parcelle:WaitForChild("Eau", 10)
+	end
 	local cible = pointAuHasard(instance)
 	if cible and instance.Parent then
 		nageurs[instance] = { modele = instance, cible = cible }

@@ -115,6 +115,7 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 - Open Cloud ne peut archiver que certains types (Decal…) : les Models et Packages s'archivent à la main dans le Creator Dashboard.
 
 ## Pièges connus (scripts)
+- `StreamingEnabled` est actif : côté client, les parties d'une parcelle arrivent après le modèle tagué. Rafraîchir sur `DescendantAdded` / `WaitForChild` au lieu de lire la parcelle une seule fois au démarrage.
 - Côté client, un tag peut être répliqué avant le `PrimaryPart` du modèle : attendre `GetPropertyChangedSignal("PrimaryPart")` au lieu d'abandonner avec un `warn`.
 
 ## Outils MCP Roblox Studio

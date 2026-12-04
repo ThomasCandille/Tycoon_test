@@ -74,14 +74,17 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
   - la revente moyenne d'un tirage reste toujours sous le prix d'une invocation.
 
 ## Qualité
-- **Selene** (lint, std roblox) et **StyLua** (format) sur `src/`. Lancer les deux avant chaque commit.
+- Outils fixés par **Rokit** dans `rokit.toml` (Selene, StyLua, Lune) ; `rokit install` sur un nouveau PC.
+- Avant chaque commit, lancer les trois (tout doit passer) : `stylua --check src tests`, `selene src tests`, `lune run tests/run`.
 - **Tests unitaires** pour la logique pure : tirages (raretés, altérations, Bourse), économie, calculs de production, de prix et de gains hors ligne. Garder cette logique dans des modules **sans dépendance à la scène** pour qu'elle soit testable hors de Studio.
-  - Outils proposés, à valider avant installation : **Lune** pour lancer les tests hors Studio, **Rokit** pour installer et fixer les versions des outils.
-- Les tirages aléatoires passent par un générateur injectable (`Random`), pour des tests reproductibles.
+  - Un fichier `tests/Shared/X.spec.luau` par module `src/Shared/X.luau`, qui renvoie `{ ["nom du test"] = function() ... end }` et vérifie avec `assert`. Charger le module avec `tests/lib/Loader.luau` (`Loader.load("X")`), qui simule `script.Parent`.
+  - `lune run tests/run` sort en 1 si un test échoue, en 2 si aucun test n'est trouvé.
+- Les tirages aléatoires passent par un générateur injectable (`Random`), pour des tests reproductibles. Lune n'a pas le global `Random` : les tests injectent leur propre générateur.
 - Après une modification de gameplay, la tester en Play via MCP quand Studio est disponible, et lire la sortie console (`get_console_output`) avant d'annoncer que c'est fini.
 
 ## UI
-- Claude crée une UI fonctionnelle et sobre ; les artistes l'habillent ensuite dans Studio.
+- Claude crée une UI au rendu le plus abouti possible, comme un vrai jeu (couleurs, polices, animations, effets) ; les artistes la remplaceront ensuite dans Studio.
+- Tutoriel : des flèches vers les points à atteindre et des consignes très courtes, pas de longs textes.
 - Le code trouve les éléments par leur nom, jamais par leur position ou leur style. Ne pas renommer ni déplacer un élément d'UI après qu'un artiste l'a habillé sans demander.
 - Toute UI doit être utilisable au doigt sur mobile (boutons assez grands, rien sous les contrôles tactiles Roblox) et vérifiée dans l'émulateur mobile de Studio.
 - Les VFX et annonces (ex. pics de la Bourse) ne couvrent jamais l'écran ni les contrôles tactiles.
@@ -108,18 +111,26 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 ## Assets et import
 - Un asset réutilisable (Asset Manager) doit être créé à partir du modèle **configuré** (tag + attributs), jamais depuis l'import brut du GLB, qui n'a ni tag ni attributs. Méthode : `SerializationService:SerializeInstancesAsync` → `.rbxm` dans `exports/` (vérifier un checksum) → upload Open Cloud `assetType: Model`.
 - Import d'un GLB (Blender, 1 m = 1 stud) : le modèle arrive tourné d'environ 180°, non ancré, et le Model et le MeshPart peuvent porter le même nom → chercher le MeshPart par classe (`IsA`), pas par nom.
-- Orienter les animaux pour que la tête suive le `LookVector` (−Z) du PrimaryPart.
+- Orienter les animaux pour que la tête suive le `LookVector` (−Z) du PrimaryPart. Tourner une MeshPart tourne aussi sa géométrie : mettre plutôt une petite partie invisible « Racine » comme PrimaryPart, orientée tête en avant (un modèle Blender tête en +X arrive tête en −X dans Roblox).
 - Style voxel. Les assets provisoires doivent être de qualité, avec son et effets visuels.
 - Open Cloud ne peut archiver que certains types (Decal…) : les Models et Packages s'archivent à la main dans le Creator Dashboard.
 
 ## Pièges connus (scripts)
+- Certains emojis et symboles ne s'affichent pas dans les polices Roblox (ex. 🪙 🪸 ➜ ✕) : vérifier en capture, sinon dessiner la forme avec des Frames.
+- Dans une BillboardGui, les Frames tournées (`Rotation`) ne s'affichent que si `ClipsDescendants = false`. Les BillboardGui en `AlwaysOnTop` n'apparaissent pas dans `screen_capture`.
+- `StreamingEnabled` est actif : côté client, les parties d'une parcelle arrivent après le modèle tagué. Rafraîchir sur `DescendantAdded` / `WaitForChild` au lieu de lire la parcelle une seule fois au démarrage.
 - Côté client, un tag peut être répliqué avant le `PrimaryPart` du modèle : attendre `GetPropertyChangedSignal("PrimaryPart")` au lieu d'abandonner avec un `warn`.
 
 ## Outils MCP Roblox Studio
 - L'`studio_id` change quand la place est rouverte : en cas d'erreur « not connected », rappeler `list_roblox_studios` une fois, puis prévenir si ça échoue encore.
 - `screen_capture` avec position de caméra peut laisser `Workspace.CurrentCamera` en `Scriptable` (le clic droit ne fait plus tourner la caméra). Après une capture, vérifier `CameraType` ; si `Scriptable`, détruire la caméra (Studio en recrée une `Fixed`) en gardant son CFrame. Préférer `screen_capture` sans position de caméra quand c'est possible.
 - Toute modification de la place via MCP passe par `ChangeHistoryService` (annulable avec Ctrl+Z).
+- Script Sync peut ne pas voir les nouveaux fichiers de `src/` : vérifier qu'ils sont arrivés dans Studio ; sinon, demander à l'utilisateur de relancer Script Sync.
 - Script Sync ne supprime pas dans Studio les scripts dont le fichier a été supprimé dans `src/` : les supprimer aussi dans Studio, puis vérifier que les deux côtés correspondent.
+- `execute_luau` en Play a son propre cache de `require` : il ne voit pas l'état des modules du jeu et ré-exécute leur code (ex. un 2e ProfileStore). Ne pas y `require` un module serveur qui a des effets ; vérifier plutôt côté client (les RemoteEvent gardent en file les envois tant que le client n'écoute pas).
+- En test, un ProximityPrompt hors du champ de la caméra reste caché et la touche E ne fait rien : après avoir téléporté le personnage, orienter `CurrentCamera` vers l'objet avant d'appuyer.
+- Pour tester avec un profil neuf sans toucher au DataStore : utiliser temporairement `ProfileStore.New(...).Mock` dans `Donnees.luau`, et le retirer avant le commit.
+- Sans « Enable Studio Access to API Services », ProfileStore passe en mode simulé en Studio : rien n'est sauvegardé d'une partie à l'autre.
 - Un modèle glissé depuis l'Asset Manager peut rester dans `Workspace.Camera` : vérifier aussi ce dossier quand on nettoie la scène.
 
 ## Historique
@@ -128,9 +139,9 @@ L'utilisateur suit souvent la session depuis un autre ordinateur (claude.ai/code
 
 ## Feuille de route
 1. ~~Compléter le GDD~~ : fait le 03/12/2026 (règles + annexe « Équilibrage »).
-2. **Outillage** : Selene, StyLua, tests unitaires (Lune et Rokit à valider).
-3. **Boucle de base** : invocation → placement → production → collecte → vente (Bourse) → amélioration (plateforme, places, niveaux), avec sauvegarde.
-4. Décorations, boutique et boosts, altérations, monétisation, gains hors ligne, événements (banc de poissons, étoiles filantes), récompenses, tutoriel.
+2. ~~Outillage~~ : fait le 03/12/2026 (Rokit, Selene, StyLua, tests Lune).
+3. ~~Boucle de base~~ : faite le 03/12/2026 (invocation, placement, production, collecte, vente, améliorations, sauvegarde).
+4. Décorations, boutique et boosts, altérations, gains hors ligne, événements, récompenses et tutoriel : faits le 03/12/2026. **Reste : monétisation** (prix Robux à fixer).
 5. Après le prototype : fusion des doublons, rebirth, obby, invocations Robux éventuelles.
 
 ## Mise à jour de ce fichier
